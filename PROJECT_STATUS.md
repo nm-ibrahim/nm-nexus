@@ -41,23 +41,32 @@ Core source files:
 - Service failure notifications for initialization and startup
 - Service failure notifications for shutdown failures.
 - Controlled service state transitions through lifecycle operations      (no  public manual state override in CoreServiceManager).
+- Event handler failure isolation and AggregateError reporting
+- Safe subscription snapshot behavior during event publishing
+- Protected unsubscribe callbacks against stale subscription cleanup
 
 ## 5. Latest Verified Results
 - Test files: 4 passed
-- Total tests: 50 passed
+- Total tests: 58 passed
+- EventBus tests: 20 passed
 - TypeScript core build: successful
 
 ## 6. Development Progress
 
-Last completed: Step 80 — Core Architecture Review.
+Last completed: Step 81.13 — EventBus architecture review and verification.
 
-Completed milestone: Removed the public setServiceState() method from CoreServiceManager to prevent manual state changes outside runtime operations. ServiceLifecycle transition validation remains covered by tests.
+Completed milestone:
+- Improved event handler failure isolation.
+- Added AggregateError reporting.
+- Fixed stale unsubscribe callback behavior.
+- Verified subscription snapshot behavior.
+- Expanded EventBus tests from 12 to 20.
 
 Latest verification:
-- 50 tests passed across 4 test files.
+- 58 tests passed across 4 test files.
 - TypeScript core build successful.
 
-Next objective: Continue Core architecture development without duplicating existing functionality.
+Next objective: Continue Core architecture consolidation.
 
 ## 7. Development Rules
 1. Preserve previously approved architectural decisions.

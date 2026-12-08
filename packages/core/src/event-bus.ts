@@ -5,15 +5,10 @@ export interface NexusEvent<T = unknown> {
   payload: T;
 }
 
-export type NexusEventHandler<T = unknown> = (
-  event: NexusEvent<T>,
-) => void;
+export type NexusEventHandler<T = unknown> = (event: NexusEvent<T>) => void;
 
 export class EventBus {
-  private handlers = new Map<
-    string,
-    Set<NexusEventHandler>
-  >();
+  private handlers = new Map<string, Set<NexusEventHandler>>();
 
   subscribe<T = unknown>(
     eventType: string,
@@ -37,59 +32,75 @@ export class EventBus {
     return () => {
       eventHandlers.delete(handler as NexusEventHandler);
 
-      if (eventHandlers.size === 0) {
+      if (
+        eventHandlers.size === 0 &&
+        this.handlers.get(normalizedType) === eventHandlers
+      ) {
         this.handlers.delete(normalizedType);
       }
     };
- }
+  }
 
- publish<T = unknown>(event: NexusEvent<T>): void {
-   const normalizedType = event.type.trim().toLowerCase();
+  publish<T = unknown>(event: NexusEvent<T>): void {
+    const normalizedType = event.type.trim().toLowerCase();
 
-   if (!normalizedType) {
-     throw new Error("Event type cannot be empty.");
-   }
+    if (!normalizedType) {
+      throw new Error("Event type cannot be empty.");
+    }
 
-   if (!event.source.trim()) {
-     throw new Error("Event source cannot be empty.");
-   }
+    if (!event.source.trim()) {
+      throw new Error("Event source cannot be empty.");
+    }
+    
+    if (!Number.isFinite(event.timestamp)) {
+      throw new Error("Event timestamp must be a valid number.");
+    }
 
-   if (!Number.isFinite(event.timestamp)) {
-     throw new Error("Event timestamp must be a valid number.");
-   }
+    const eventHandlers = this.handlers.get(normalizedType);
 
-   const eventHandlers = this.handlers.get(normalizedType);
+    if (!eventHandlers) {
+      return;
+    }
 
-   if (!eventHandlers) {
-     return;
-   }
+    const errors: unknown[] = [];
 
-   for (const handler of [...eventHandlers]) {
-     handler(event);
-   }
- }
+    for (const handler of [...eventHandlers]) {
+      try {
+        handler(event);
+      } catch (error) {
+        errors.push(error);
+      }
+    }
 
- clear(eventType: string): void {
-   const normalizedType = eventType.trim().toLowerCase();
+    if (errors.length > 0) {
+      throw new AggregateError(
+        errors,
+        `One or more handlers failed while publishing event "${normalizedType}".`,
+      );
+    }
+  }
 
-   if (!normalizedType) {
-     throw new Error("Event type cannot be empty.");
-   }
+  clear(eventType: string): void {
+    const normalizedType = eventType.trim().toLowerCase();
 
-   this.handlers.delete(normalizedType);
- }
+    if (!normalizedType) {
+      throw new Error("Event type cannot be empty.");
+    }
 
- clearAll(): void {
-   this.handlers.clear();
- }
+    this.handlers.delete(normalizedType);
+  }
 
- getSubscriberCount(eventType: string): number {
-   const normalizedType = eventType.trim().toLowerCase();
+  clearAll(): void {
+    this.handlers.clear();
+  }
 
-   if (!normalizedType) {
-     throw new Error("Event type cannot be empty.");
-   }
+  getSubscriberCount(eventType: string): number {
+    const normalizedType = eventType.trim().toLowerCase();
 
-   return this.handlers.get(normalizedType)?.size ?? 0;
- }
+    if (!normalizedType) {
+      throw new Error("Event type cannot be empty.");
+    }
+
+    return this.handlers.get(normalizedType)?.size ?? 0;
+  }
 }
