@@ -39,33 +39,6 @@ describe("CoreServiceManager", () => {
     expect(manager.listServices()).toHaveLength(2);
   });
 
-  it("changes a service state through the manager", () => {
-    const manager = new CoreServiceManager();
-
-    manager.registerService({
-      name: "Memory Manager",
-      version: "0.1.0",
-    });
-
-    manager.setServiceState("Memory Manager", "initialized");
-    manager.setServiceState("Memory Manager", "running");
-
-    expect(manager.getServiceState("Memory Manager")).toBe("running");
-  });
-
-  it("rejects invalid state transitions through the manager", () => {
-    const manager = new CoreServiceManager();
-
-    manager.registerService({
-      name: "Memory Manager",
-      version: "0.1.0",
-    });
-
-    expect(() =>
-      manager.setServiceState("Memory Manager", "running"),
-    ).toThrow('Cannot transition service "memory manager" from "registered" to "running".');
-  });
-
   it("unregisters a service from both components", () => {
     const manager = new CoreServiceManager();
 

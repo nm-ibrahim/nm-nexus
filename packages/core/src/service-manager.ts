@@ -1,8 +1,5 @@
 import { ServiceRegistry, type NexusService } from "./service-registry.js";
-import {
-  ServiceLifecycle,
-  type ServiceState,
-} from "./service-lifecycle.js";
+import { ServiceLifecycle } from "./service-lifecycle.js";
 import {
   ServiceRuntimeRegistry,
   type ServiceRuntimeAdapter,
@@ -234,10 +231,6 @@ export class CoreServiceManager {
 
   getServiceState(name: string) {
     return this.lifecycle.getState(name);
-  }
-
-  setServiceState(name: string, newState: ServiceState): void {
-    this.lifecycle.setState(name, newState);
   }
 
   unregisterService(name: string): boolean {
