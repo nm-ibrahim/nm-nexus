@@ -59,34 +59,27 @@ Core source files:
 - ServiceRegistry tests: 19 passed
 - EventBus tests: 20 passed
 - ServiceRuntimeRegistry tests: 20 passed
+- ServiceManager tests: 19 passed
+- ServiceLifecycle tests: 8 passed
 - TypeScript core build: successful
 
 ## 6. Development Progress
 
-Last completed: Step 82 — ServiceRegistry architecture review and verification.
-
-Completed milestone:
-- Prevented external callers from modifying registered service data.
-- Added defensive copies in get() and list().
-- Centralized service-name validation.
-- Expanded ServiceRegistry tests from 11 to 19.
-
-Current milestone: Step 83 — ServiceRuntimeRegistry architecture review and verification.
+Last completed: Step 84 — Core Service Manager architecture review and verification.
 
 Completed:
-- Centralized service-name normalization and validation.
-- Strengthened runtime adapter validation.
-- Verified case-insensitive registration, retrieval, and removal.
-- Verified duplicate registration protection.
-- Verified runtime replacement after unregistering.
-- Expanded ServiceRuntimeRegistry tests to 20.
+- Reviewed service registration and removal.
+- Verified runtime registration and lifecycle operations.
+- Verified prevention of simultaneous operations.
+- Verified service failure notifications.
+- Confirmed controlled lifecycle state transitions.
+- Completed focused Core Service Manager review without unnecessary redesign.
 
 Latest verification:
 - 86 tests passed across 5 test files.
 - TypeScript core build successful.
-- git diff --check passed.
 
-Next objective: Commit Step 83, then complete a focused Core Service Manager review before beginning frontend development.
+Next objective: Prepare the React + TypeScript frontend foundation for NM Nexus.
 
 ## 7. Development Rules
 1. Preserve previously approved architectural decisions.
