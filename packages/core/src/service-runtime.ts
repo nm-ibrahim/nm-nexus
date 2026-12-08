@@ -7,6 +7,14 @@ export interface ServiceRuntimeAdapter {
 export class ServiceRuntimeRegistry {
   private runtimes = new Map<string, ServiceRuntimeAdapter>();
 
+  private normalizeName(name: string): string {
+    if (typeof name !== "string" || name.trim().length === 0) {
+      throw new Error("Service name cannot be empty.");
+    }
+
+    return name.trim().toLowerCase();
+  }
+
   private validateRuntime(runtime: ServiceRuntimeAdapter): void {
     if (typeof runtime !== "object" || runtime === null) {
       throw new Error("Invalid runtime: expected a runtime object.");
@@ -26,13 +34,9 @@ export class ServiceRuntimeRegistry {
   }
 
   register(name: string, runtime: ServiceRuntimeAdapter): void {
-    const normalizedName = name.trim().toLowerCase();
+    const normalizedName = this.normalizeName(name);
 
     this.validateRuntime(runtime);
-
-    if (!normalizedName) {
-      throw new Error("Service name cannot be empty.");
-    }
 
     if (this.runtimes.has(normalizedName)) {
       throw new Error(
@@ -44,10 +48,10 @@ export class ServiceRuntimeRegistry {
   }
 
   get(name: string): ServiceRuntimeAdapter | undefined {
-    return this.runtimes.get(name.trim().toLowerCase());
+    return this.runtimes.get(this.normalizeName(name));
   }
 
   unregister(name: string): boolean {
-    return this.runtimes.delete(name.trim().toLowerCase());
+    return this.runtimes.delete(this.normalizeName(name));
   }
 }

@@ -47,12 +47,18 @@ Core source files:
 - Protected ServiceRegistry data using defensive copies in get() and list()
 - Centralized and strengthened service-name validation
 - Expanded ServiceRegistry test coverage from 11 to 19 tests
+- Centralized ServiceRuntimeRegistry service-name normalization and validation
+- Strengthened ServiceRuntimeRegistry runtime adapter validation
+- Consistent service-name validation across register(), get(), and unregister()
+- Verified runtime identity preservation and safe duplicate registration handling
+- Expanded ServiceRuntimeRegistry test coverage to 20 tests
 
 ## 5. Latest Verified Results
-- Test files: 4 passed
-- Total tests: 66 passed
+- Test files: 5 passed
+- Total tests: 86 passed
 - ServiceRegistry tests: 19 passed
 - EventBus tests: 20 passed
+- ServiceRuntimeRegistry tests: 20 passed
 - TypeScript core build: successful
 
 ## 6. Development Progress
@@ -65,11 +71,22 @@ Completed milestone:
 - Centralized service-name validation.
 - Expanded ServiceRegistry tests from 11 to 19.
 
-Latest verification:
-- 66 tests passed across 4 test files.
-- TypeScript core build successful.
+Current milestone: Step 83 — ServiceRuntimeRegistry architecture review and verification.
 
-Next objective: Continue Core architecture consolidation.
+Completed:
+- Centralized service-name normalization and validation.
+- Strengthened runtime adapter validation.
+- Verified case-insensitive registration, retrieval, and removal.
+- Verified duplicate registration protection.
+- Verified runtime replacement after unregistering.
+- Expanded ServiceRuntimeRegistry tests to 20.
+
+Latest verification:
+- 86 tests passed across 5 test files.
+- TypeScript core build successful.
+- git diff --check passed.
+
+Next objective: Commit Step 83, then complete a focused Core Service Manager review before beginning frontend development.
 
 ## 7. Development Rules
 1. Preserve previously approved architectural decisions.
