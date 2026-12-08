@@ -7,18 +7,19 @@ export class ServiceRegistry {
   private services = new Map<string, NexusService>();
 
   private normalizeName(name: string): string {
+    if (typeof name !== "string" || name.trim().length === 0) {
+      throw new Error("Service name cannot be empty.");
+    }
+
     return name.trim().toLowerCase();
   }
 
   register(service: NexusService): void {
     if (typeof service !== "object" || service === null) {
-       throw new Error("Invalid service: expected a service object.");
+      throw new Error("Invalid service: expected a service object.");
     }
-    
-    if (
-      typeof service.name !== "string" ||
-      service.name.trim().length === 0
-    ) {
+
+    if (typeof service.name !== "string" || service.name.trim().length === 0) {
       throw new Error("Service name cannot be empty.");
     }
 
@@ -32,9 +33,7 @@ export class ServiceRegistry {
     const normalizedName = this.normalizeName(service.name);
 
     if (this.services.has(normalizedName)) {
-      throw new Error(
-        `Service "${normalizedName}" is already registered.`,
-      );
+      throw new Error(`Service "${normalizedName}" is already registered.`);
     }
 
     this.services.set(normalizedName, {
@@ -44,7 +43,9 @@ export class ServiceRegistry {
   }
 
   get(name: string): NexusService | undefined {
-    return this.services.get(this.normalizeName(name));
+    const service = this.services.get(this.normalizeName(name));
+
+    return service ? { ...service } : undefined;
   }
 
   has(name: string): boolean {
@@ -56,6 +57,8 @@ export class ServiceRegistry {
   }
 
   list(): NexusService[] {
-    return Array.from(this.services.values());
+    return Array.from(this.services.values(), (service) => ({
+      ...service,
+    }));
   }
 }

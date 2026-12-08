@@ -44,26 +44,29 @@ Core source files:
 - Event handler failure isolation and AggregateError reporting
 - Safe subscription snapshot behavior during event publishing
 - Protected unsubscribe callbacks against stale subscription cleanup
+- Protected ServiceRegistry data using defensive copies in get() and list()
+- Centralized and strengthened service-name validation
+- Expanded ServiceRegistry test coverage from 11 to 19 tests
 
 ## 5. Latest Verified Results
 - Test files: 4 passed
-- Total tests: 58 passed
+- Total tests: 66 passed
+- ServiceRegistry tests: 19 passed
 - EventBus tests: 20 passed
 - TypeScript core build: successful
 
 ## 6. Development Progress
 
-Last completed: Step 81.13 — EventBus architecture review and verification.
+Last completed: Step 82 — ServiceRegistry architecture review and verification.
 
 Completed milestone:
-- Improved event handler failure isolation.
-- Added AggregateError reporting.
-- Fixed stale unsubscribe callback behavior.
-- Verified subscription snapshot behavior.
-- Expanded EventBus tests from 12 to 20.
+- Prevented external callers from modifying registered service data.
+- Added defensive copies in get() and list().
+- Centralized service-name validation.
+- Expanded ServiceRegistry tests from 11 to 19.
 
 Latest verification:
-- 58 tests passed across 4 test files.
+- 66 tests passed across 4 test files.
 - TypeScript core build successful.
 
 Next objective: Continue Core architecture consolidation.
