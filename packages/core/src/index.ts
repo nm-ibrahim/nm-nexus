@@ -16,7 +16,50 @@ export { ServiceRuntimeRegistry } from "./service-runtime.js";
 export type { ServiceRuntimeAdapter } from "./service-runtime.js";
 
 export { EventBus } from "./event-bus.js";
+export type { NexusEvent, NexusEventHandler } from "./event-bus.js";
+
+// AI Provider System
+export { AIProviderRegistry } from "./ai-providers/provider-registry.js";
+
+export { AIProviderManager } from "./ai-providers/provider-manager.js";
+
+export { AIProviderRouter } from "./ai-providers/provider-router.js";
+
+export { AIExecutionService } from "./ai-providers/ai-execution-service.js";
+
+export { MockAIProvider } from "./ai-providers/mock-provider.js";
+
+export type { AIProviderAdapter } from "./ai-providers/provider-interface.js";
+
+export { OpenAICompatibleProvider } from "./ai-providers/openai-compatible-provider.js";
+
+export type { OpenAICompatibleProviderOptions } from "./ai-providers/openai-compatible-provider.js";
+
 export type {
-  NexusEvent,
-  NexusEventHandler,
-} from "./event-bus.js";
+  AIProvider,
+  AIModel,
+  AIRequest,
+  AIResponse,
+  AIMessage,
+  AIMessageRole,
+  AIProviderConfig,
+  ProviderHealth,
+  ProviderStatus,
+  ProviderType,
+  ProviderSelectionMode,
+} from "./ai-providers/types.js";
+
+export type {
+  AITaskType,
+  ProviderRoutingCriteria,
+  ProviderRoutingResult,
+} from "./ai-providers/provider-router.js";
+
+export type {
+  AIExecutionRequest,
+  AIExecutionResult,
+} from "./ai-providers/ai-execution-service.js";
+
+export { AIProviderHealthMonitor } from "./ai-providers/provider-health.js";
+export type { CredentialResolver } from "./ai-providers/credential-resolver.js";
+export { InMemoryCredentialResolver } from "./ai-providers/in-memory-credential-resolver.js";

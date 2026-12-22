@@ -1,24 +1,35 @@
 # NM Nexus — Project Status
 
 ## 1. Project Overview
+
 NM Nexus is an independent, modular, AI-powered software ecosystem designed to support personal productivity, learning, software development, and business operations.
 
 The goal is to support Windows, Linux, macOS, and other supported platforms.
 
+NM Nexus will maintain its own intelligence systems for decision-making, memory, execution, knowledge, and learning. Local and external AI models will extend its capabilities rather than control its existence.
+
 ## 2. Development Stack
+
 - TypeScript
+- React
 - Node.js
 - npm workspaces
 - Vitest
 - ESLint
 - Prettier
+- Vite
+
+Future planned technologies include Tauri, Python, and SQLite.
 
 ## 3. Project Structure
-Current main workspace:
 
-`packages/core/`
+Current main workspaces:
+
+- `apps/desktop/` — React + TypeScript desktop application frontend.
+- `packages/core/` — NM Nexus core architecture and services.
 
 Core source files:
+
 - event-bus.ts
 - service-lifecycle.ts
 - service-registry.ts
@@ -26,7 +37,19 @@ Core source files:
 - service-manager.ts
 - index.ts
 
-## 4. Implemented Functionality
+AI Provider Manager:
+
+- `ai-providers/types.ts`
+- `ai-providers/provider-interface.ts`
+- `ai-providers/provider-registry.ts`
+- `ai-providers/provider-manager.ts`
+- `ai-providers/provider-router.ts`
+- `ai-providers/provider-health.ts`
+
+## 4. Implemented Core Functionality
+
+### Core Service Architecture
+
 - EventBus
 - Service Registry
 - Service Lifecycle Management
@@ -39,49 +62,155 @@ Core source files:
 - Active operation tracking
 - Service lifecycle events
 - Service failure notifications for initialization and startup
-- Service failure notifications for shutdown failures.
-- Controlled service state transitions through lifecycle operations      (no  public manual state override in CoreServiceManager).
+- Service failure notifications for shutdown failures
+- Controlled service state transitions through lifecycle operations
 - Event handler failure isolation and AggregateError reporting
 - Safe subscription snapshot behavior during event publishing
 - Protected unsubscribe callbacks against stale subscription cleanup
 - Protected ServiceRegistry data using defensive copies in get() and list()
 - Centralized and strengthened service-name validation
-- Expanded ServiceRegistry test coverage from 11 to 19 tests
 - Centralized ServiceRuntimeRegistry service-name normalization and validation
 - Strengthened ServiceRuntimeRegistry runtime adapter validation
 - Consistent service-name validation across register(), get(), and unregister()
 - Verified runtime identity preservation and safe duplicate registration handling
-- Expanded ServiceRuntimeRegistry test coverage to 20 tests
+
+### Frontend Foundation
+
+- React + TypeScript + Vite application foundation
+- Main application layout and sidebar navigation
+- React Router integration
+- Dashboard, Assistant, Learning, Development, AI Providers, and Settings pages
+- NotFound page
+- User Context and custom hook foundation
+- React Error Boundary
+- Dashboard welcome section and quick-access navigation
+- System Overview section
+- Recent Activity section
+- Responsive dashboard styling
+- Shared HTTP client
+- Generic type-safe API response handling
+
+### AI Provider Manager — Initial Foundation
+
+- Defined core AI provider, model, request, response, configuration, and health types.
+- Created the unified `AIProviderAdapter` interface.
+- Implemented `AIProviderRegistry` for registering, retrieving, and removing provider adapters.
+- Implemented `AIProviderManager` for initializing, connecting, disconnecting, and retrieving providers.
+- Implemented `AIProviderHealthMonitor` for checking and storing provider health records.
+- Added automated tests for Provider Manager and Provider Health Monitor.
+
+### AI Provider Router — Initial Implementation
+
+- Implemented available provider and model discovery.
+- Implemented model capability matching.
+- Added manual model selection.
+- Added automatic model selection.
+- Added preferred provider and preferred model selection.
+- Added maximum cost filtering.
+- Introduced task-aware routing for general, coding, reasoning, creative, and research tasks.
+- Added task-specific capability requirements.
+- Verified rejection of unavailable or unsuitable models.
+
+### Intelligent Model Ranking — Initial Implementation
+
+- Added provider health information to routing criteria.
+- Implemented provider performance scoring based on response latency.
+- Implemented model ranking using provider performance.
+- Connected model ranking to automatic provider selection.
+- Preserved explicit user model preferences over performance ranking.
+- Added explainable routing decisions.
+- Added fallback behavior when health information is missing.
+- Verified that unavailable providers are not preferred over connected providers.
+
+### Provider Health Freshness Validation
+
+- Introduced a five-minute provider health freshness window.
+- Added validation for missing health timestamps.
+- Added validation for invalid health timestamps.
+- Added validation for future health timestamps.
+- Prevented outdated health records from influencing performance ranking.
+- Preserved performance-based routing when health information is recent.
+- Added automated tests for outdated and missing health timestamps.
+
+**Important implementation limitation:** Provider health monitoring currently relies on adapter-provided health information. Actual remote provider availability checks have not yet been implemented.
 
 ## 5. Latest Verified Results
-- Test files: 5 passed
-- Total tests: 86 passed
-- ServiceRegistry tests: 19 passed
-- EventBus tests: 20 passed
-- ServiceRuntimeRegistry tests: 20 passed
-- ServiceManager tests: 19 passed
-- ServiceLifecycle tests: 8 passed
-- TypeScript core build: successful
+
+**Complete core test suite:**
+
+- Test files: 9 passed
+- Total tests: 130 passed
+- TypeScript validation: passed
+
+**Individual test results:**
+
+| Test suite | Passed |
+|---|---:|
+| Service Registry | 19 |
+| Service Runtime | 20 |
+| Provider Manager | 9 |
+| Provider Health | 8 |
+| EventBus | 20 |
+| Service Manager | 19 |
+| Provider Registry | 5 |
+| Service Lifecycle | 8 |
+| Provider Router | 22 |
+| **Total** | **130** |
+
+**TypeScript validation command:**
+
+`npx tsc -p packages/core/tsconfig.json --noEmit`
+
+Result: Successful, with no errors.
 
 ## 6. Development Progress
 
-Last completed: Step 84 — Core Service Manager architecture review and verification.
+### Latest Completed Milestone
 
-Completed:
-- Reviewed service registration and removal.
-- Verified runtime registration and lifecycle operations.
-- Verified prevention of simultaneous operations.
-- Verified service failure notifications.
-- Confirmed controlled lifecycle state transitions.
-- Completed focused Core Service Manager review without unnecessary redesign.
+**Step 31.5 — Provider Health Freshness Validation**
 
-Latest verification:
-- 86 tests passed across 5 test files.
-- TypeScript core build successful.
+Completed and verified.
 
-Next objective: Prepare the React + TypeScript frontend foundation for NM Nexus.
+**Latest verification:**
+
+- 130 tests passed across 9 test files.
+- Provider Router: 22 tests passed.
+- TypeScript validation: passed.
+
+### Current AI Provider Manager Status
+
+The initial provider-management architecture, provider registry, health monitor, provider router, model ranking, and health freshness validation are implemented and tested.
+
+The following remain unimplemented:
+
+- Real cloud AI provider integrations.
+- Real local AI model integrations.
+- Custom API-compatible provider integrations.
+- Secure credential storage integration.
+- Actual remote provider health checks.
+- Real AI response generation through provider adapters.
+- Advanced cost optimization and historical performance analysis.
+
+### Next Development Objective
+
+**Step 32 — Mock AI Provider Adapter**
+
+Build a mock provider adapter to exercise the unified provider interface.
+
+Initial objectives:
+
+1. Implement a mock provider adapter.
+2. Initialize and configure the adapter.
+3. Connect and disconnect the provider.
+4. Implement mock health checks.
+5. Generate predictable test AI responses.
+6. Integrate the adapter with the existing Provider Registry and Provider Manager.
+7. Write automated tests for the complete adapter lifecycle.
+
+After verification, proceed toward the first real AI provider integration.
 
 ## 7. Development Rules
+
 1. Preserve previously approved architectural decisions.
 2. Avoid duplicating existing functionality.
 3. Work incrementally.
@@ -90,8 +219,251 @@ Next objective: Prepare the React + TypeScript frontend foundation for NM Nexus.
 6. Verify changes before moving forward.
 7. Keep this document updated at significant milestones.
 8. Never mark planned functionality as implemented without verification.
+9. Prefer practical implementation over endlessly expanding architecture requirements.
+10. Explain important technical concepts as they are introduced.
 
-## 8. Important Project Principle
-NM Nexus is a long-term modular software project. Prioritize reliable architecture, maintainability, security, privacy, and cross-platform compatibility over rushing implementation.
+## 8. Important Project Principles
 
-Always resume from the last verified development step.
+NM Nexus is a long-term modular software project.
+
+Prioritize:
+
+- Reliable architecture
+- Maintainability
+- Security
+- Privacy
+- Cross-platform compatibility
+- Independent intelligence
+- Transparent AI provider usage
+- Controlled permissions and execution
+- Cost awareness
+
+External AI providers should extend NM Nexus rather than become its foundation or sole source of intelligence.
+
+The development process should progressively turn the approved architecture into working, tested software.
+
+---
+
+### Step 32 — Mock AI Provider and Integration
+
+Status: COMPLETED
+
+Implemented and tested the NM Nexus Mock AI Provider.
+
+Verified capabilities:
+- Provider initialization and configuration validation.
+- Provider connection and disconnection.
+- Provider health information.
+- AI response generation.
+- Empty request validation.
+- Registry registration, retrieval, and removal.
+- Duplicate registration protection.
+- Provider Manager lifecycle operations.
+- Handling unregistered provider errors.
+
+Validation:
+- 21 Mock Provider integration tests passed.
+- 151 core tests passed across 10 test files.
+- TypeScript validation passed.
+
+Next: Continue AI Provider integration and execution testing.
+
+### Step 33 — AI Provider Manager Execution
+
+Status: COMPLETED
+
+Implemented:
+- AI response generation through AIProviderManager.
+- Provider lookup through AIProviderRegistry.
+- Request delegation to provider adapters.
+- Handling of unregistered provider requests.
+- Handling of disconnected provider requests.
+- Provider collection management.
+
+Validation:
+- 25 Mock Provider integration tests passed.
+- 155 core tests passed across 10 test files.
+- TypeScript validation passed.
+
+Next:
+- Multiple distinct provider integration.
+- Provider Router and execution pipeline integration.
+
+### Step 34 — AI Provider Routing and Execution Pipeline
+
+Status: COMPLETED
+
+Implemented:
+- Automatic AI model routing based on task type and required capabilities.
+- Provider performance-based model ranking.
+- Fresh provider health validation before automatic routing.
+- Exclusion of disconnected, unavailable, stale, or unverified providers from automatic selection.
+- Preferred provider and model selection.
+- Maximum model cost filtering.
+- Manual model selection remains independent of automatic health-based routing.
+- Integration with AI Execution Service.
+
+Validation:
+- 22 provider-router tests passed.
+- 158 core tests passed across 11 test files.
+- TypeScript validation passed.
+
+### Step 35 — OpenAI-Compatible AI Provider Integration
+
+**Status: Core implementation completed; production integration pending.**
+
+Implemented:
+- Reusable OpenAI-compatible provider adapter.
+- Configurable provider identity, API endpoint, and model definitions.
+- Credential Resolver integration using credential references.
+- Provider initialization, connection, and disconnection lifecycle.
+- API health monitoring and provider status detection.
+- Chat completion requests and response processing.
+- Token usage extraction.
+- Authentication, rate-limit, server, and network error handling.
+- Invalid JSON and empty response validation.
+- Dedicated adapter tests.
+
+**Verification:**
+- 12 test files passed.
+- 179 tests passed.
+- TypeScript validation passed with zero errors.
+
+**Remaining work:**
+- Secure credential storage integration.
+- Request timeout and cancellation support.
+- Production-readiness review.
+- Real provider integration testing.
+- Additional provider compatibility testing.
+
+### OpenAI-Compatible Provider Reliability Improvements
+
+- Implemented complete request timeout protection, including response-body processing.
+- Added timeout handling for health checks and AI generation.
+- Improved credential retrieval failure handling.
+- Synchronized provider health status with internal connection state.
+- Prevented AI generation after failed health checks.
+- Added comprehensive reliability tests.
+- TypeScript compilation successful.
+- OpenAI-compatible provider tests: 26 passed.
+- Complete core test suite: 184 passed.
+
+
+### OpenAI-Compatible Provider Reliability
+
+- Implemented request timeout protection, including response-body processing.
+- Added timeout handling for health checks and AI generation.
+- Improved credential retrieval failure handling.
+- Synchronized provider health status with internal connection state.
+- Handled authentication failures, rate limits, and server errors.
+- Added AI response structure and token usage validation.
+- Verified failed health checks prevent AI generation.
+- TypeScript compilation successful.
+- OpenAI-compatible provider tests: 29 passed.
+- Complete core test suite: 187 passed.
+
+### AI Provider Manager — Core and UI Integration
+
+- Connected the React AI Provider Manager to the Core AI Provider system.
+- Created the desktop AI Provider Service.
+- Integrated provider registration and initialization.
+- Implemented provider connection and disconnection through the UI.
+- Integrated provider health checks.
+- Displayed registered providers and available models.
+- Fixed CommonJS and ES module compatibility between Core and Desktop.
+- Verified the desktop production build.
+- Verified provider loading, connection, status updates, and model display.
+- All integration checks successful.
+
+
+### AI Response Testing — First End-to-End Integration
+
+- Added an AI response testing interface to the Provider Manager.
+- Implemented AI model selection.
+- Added controlled message input using React state.
+- Connected the Send Message action to AIProviderService.
+- Integrated AI requests with AIProviderManager.
+- Added provider connection validation.
+- Implemented loading and error states.
+- Added AI response display and styling.
+- Successfully tested a request using NM Nexus Mock AI.
+- Verified the desktop production build.
+- TypeScript compilation successful.
+
+### Mock AI — Basic Conversation Context Retrieval
+
+- Implemented basic rule-based contextual responses.
+- Added retrieval of previous user messages.
+- Added name recognition using conversation history.
+- Added basic conversation-detail retrieval.
+- Ensured assistant messages are excluded from user-detail retrieval.
+- Added automated tests for contextual retrieval.
+- Core TypeScript build successful.
+- Desktop production build successful.
+- Complete Core test suite: 188 passed.
+
+### Tauri 2 — Native Windows Desktop Integration
+
+- Integrated Tauri 2.13.1 into the existing React + Vite desktop workspace.
+- Initialized the Rust native backend.
+- Configured the Tauri application identifier: `com.nm-nexus.desktop`.
+- Configured Vite to ignore the native `src-tauri` directory.
+- Verified Rust, Cargo, MSVC x64, Node.js, and npm build environments.
+- Successfully launched NM Nexus using Tauri development mode.
+- Verified dashboard rendering and application navigation.
+- Successfully compiled the optimized Windows release executable.
+- Verified that the production executable launches independently of the Vite development server.
+- MSI installer packaging encountered a WiX download timeout; installer generation remains pending.
+
+### Native Device Information — React and Rust Integration
+
+- Implemented a Rust `DeviceInfo` structure using Serde serialization.
+- Added the `get_device_info` Tauri command.
+- Exposed operating system and CPU architecture.
+- Added application name and version information.
+- Added development/production environment detection.
+- Integrated the native device information into the React Dashboard.
+- Verified Rust compilation and frontend production build.
+- Successfully tested the integration inside the Tauri desktop application.
+
+### Native Memory Monitoring — Rust and React Integration
+
+- Added the sysinfo Rust dependency (v0.38.4).
+- Implemented the get_memory_info Tauri command.
+- Added total, used, and available memory measurements.
+- Added RAM usage percentage calculation.
+- Integrated MemoryInfo into NativeService.
+- Added live Memory Monitor card to the Dashboard.
+- Configured automatic refresh every 3 seconds.
+- Verified successful Rust compilation and frontend build.
+- Successfully tested live memory monitoring inside the Tauri application.
+
+## Native System Monitoring
+
+- [x] Rust and Tauri native backend integration
+- [x] Device information retrieval
+- [x] CPU monitoring with logical core usage
+- [x] RAM monitoring
+- [x] Disk monitoring
+- [x] Battery monitoring
+- [x] React frontend integration
+- [x] Automatic monitoring refresh
+
+## Dashboard and System Monitor
+- [x] Dedicated System Monitor page
+- [x] Native CPU monitoring
+- [x] Native memory monitoring
+- [x] Native disk monitoring
+- [x] Native battery monitoring
+- [x] Automatic hardware monitoring refresh
+- [x] Dashboard cleanup
+- [x] Dashboard System Monitor navigation
+
+### Device Information
+- [x] Operating system identification
+- [x] Operating system version
+- [x] Device architecture
+- [x] Computer hostname
+- [x] Application name and version
+- [x] Runtime environment detection
+- [x] Rust-to-React data integration
