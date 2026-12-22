@@ -19,7 +19,11 @@ NM Nexus will maintain its own intelligence systems for decision-making, memory,
 - Prettier
 - Vite
 
-Future planned technologies include Tauri, Python, and SQLite.
+Additional technologies:
+- Tauri 2 — native desktop application and Rust backend.
+- Rust — native system integration and monitoring.
+
+Future planned technologies include Python and SQLite.
 
 ## 3. Project Structure
 
@@ -137,10 +141,12 @@ AI Provider Manager:
 ## 5. Latest Verified Results
 
 **Complete core test suite:**
-
-- Test files: 9 passed
-- Total tests: 130 passed
-- TypeScript validation: passed
+- Test files: 13 passed
+- Total tests: 193 passed
+- Core TypeScript build: passed
+- Desktop TypeScript and Vite production build: passed
+- Rust cargo check: passed
+- Network monitoring integration: successfully tested in Tauri.
 
 **Individual test results:**
 
@@ -467,3 +473,29 @@ Implemented:
 - [x] Application name and version
 - [x] Runtime environment detection
 - [x] Rust-to-React data integration
+
+### Native Network Monitoring — Internet Connectivity and Traffic Detection
+
+**Status: COMPLETED**
+
+Implemented:
+- Integrated `tauri-plugin-http` v2.9.0.
+- Registered the HTTP plugin in the Tauri application builder.
+- Implemented asynchronous native internet connectivity checking.
+- Added a three-second HTTP request timeout.
+- Distinguished between disconnected network interfaces, confirmed internet connectivity, and unavailable connectivity checks.
+- Integrated network status retrieval into the React NativeService.
+- Added network connectivity status to the Dashboard Device Health overview.
+- Implemented live network download and upload speed calculations.
+- Separated connectivity-check error handling from network-speed calculations.
+- Added automatic monitoring refresh.
+- Successfully tested network status and traffic monitoring in the running Tauri application.
+
+**Validation:**
+- Core test suite: 193 tests passed across 13 files.
+- Core TypeScript build: successful.
+- Desktop production build: successful.
+- Rust `cargo check`: successful.
+- Frontend integration: successful.
+
+**Next:** Continue development of NM Nexus system monitoring and dashboard capabilities.

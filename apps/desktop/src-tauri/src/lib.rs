@@ -217,6 +217,34 @@ fn get_network_info() -> Vec<NetworkInfo> {
 }
 
 #[tauri::command]
+async fn get_network_status() -> String {
+    let networks = Networks::new_with_refreshed_list();
+
+    if networks.is_empty() {
+        return "disconnected".to_string();
+    }
+
+    let client = match tauri_plugin_http::reqwest::Client::builder()
+        .timeout(Duration::from_secs(3))
+        .build()
+    {
+        Ok(client) => client,
+        Err(_) => return "unavailable".to_string(),
+    };
+
+    match client
+        .get("https://connectivitycheck.gstatic.com/generate_204")
+        .send()
+        .await
+    {
+        Ok(response) if response.status().is_success() => {
+            "connected".to_string()
+        }
+        _ => "unavailable".to_string(),
+    }
+}
+
+#[tauri::command]
 fn get_battery_info() -> Result<Vec<BatteryInfo>, String> {
     let manager = Manager::new()
         .map_err(|error| error.to_string())?;
@@ -249,9 +277,11 @@ fn get_battery_info() -> Result<Vec<BatteryInfo>, String> {
     Ok(results)
 }
 
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_http::init())
         .invoke_handler(tauri::generate_handler![
             get_system_info,
             get_device_info,
@@ -260,6 +290,7 @@ pub fn run() {
             get_disk_info,
             get_battery_info,
             get_network_info,
+            get_network_status,
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {

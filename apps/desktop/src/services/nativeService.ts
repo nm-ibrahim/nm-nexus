@@ -45,6 +45,10 @@ class NativeService {
   async getNetworkInfo(): Promise<NetworkInfo[]> {
     return invoke<NetworkInfo[]>("get_network_info");
   }
+
+  async getNetworkStatus(): Promise<NetworkStatus> {
+    return invoke<NetworkStatus>("get_network_status");
+  }
 }
 
 export interface CpuCoreInfo {
@@ -74,6 +78,8 @@ export interface NetworkInfo {
   total_received: number;
   total_transmitted: number;
 }
+
+export type NetworkStatus = "connected" | "disconnected" | "unavailable";
 
 export interface NetworkSpeed {
   name: string;
