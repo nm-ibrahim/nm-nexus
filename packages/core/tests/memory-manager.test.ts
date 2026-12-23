@@ -255,4 +255,194 @@ describe("MemoryManager", () => {
 
     expect(results).toHaveLength(0);
   });
+
+  it("should rank exact phrase matches higher than weaker matches", async () => {
+    const phraseMatch = await manager.create({
+      content: "I prefer dark themes in my applications",
+      category: "preference",
+      source: "manual",
+    });
+
+    const keywordMatch = await manager.create({
+      content: "I prefer dark colors and themes",
+      category: "preference",
+      source: "manual",
+    });
+
+    await manager.approve(phraseMatch.id);
+    await manager.approve(keywordMatch.id);
+
+    const results = await manager.searchRelevantMemories("dark themes");
+
+    expect(results[0].id).toBe(phraseMatch.id);
+  });
+
+  it("should ignore common stopwords when searching", async () => {
+    const memory = await manager.create({
+      content: "User prefers dark themes",
+      category: "preference",
+      source: "manual",
+    });
+
+    await manager.approve(memory.id);
+
+    const results = await manager.searchRelevantMemories(
+      "What are the dark themes I prefer?",
+    );
+
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe(memory.id);
+  });
+
+  it("should prioritize preference memories for preference queries", async () => {
+    const preference = await manager.create({
+      content: "I prefer dark themes",
+      category: "preference",
+      source: "manual",
+    });
+
+    const user = await manager.create({
+      content: "I prefer dark themes",
+      category: "user",
+      source: "manual",
+    });
+
+    await manager.approve(preference.id);
+    await manager.approve(user.id);
+
+    const results = await manager.searchRelevantMemories("What do I prefer?");
+
+    expect(results[0].id).toBe(preference.id);
+  });
+
+  it("should prioritize learning memories for learning queries", async () => {
+    const learning = await manager.create({
+      content: "I am studying software development",
+      category: "learning",
+      source: "manual",
+    });
+
+    const user = await manager.create({
+      content: "I am studying software development",
+      category: "user",
+      source: "manual",
+    });
+
+    await manager.approve(learning.id);
+    await manager.approve(user.id);
+
+    const results = await manager.searchRelevantMemories("What am I studying?");
+
+    expect(results[0].id).toBe(learning.id);
+  });
+
+  it("should prioritize project memories for project queries", async () => {
+    const project = await manager.create({
+      content: "I am building an application",
+      category: "project",
+      source: "manual",
+    });
+
+    const user = await manager.create({
+      content: "I am building an application",
+      category: "user",
+      source: "manual",
+    });
+
+    await manager.approve(project.id);
+    await manager.approve(user.id);
+
+    const results = await manager.searchRelevantMemories(
+      "What project am I building?",
+    );
+
+    expect(results[0].id).toBe(project.id);
+  });
+
+  it("should prioritize user memories for background queries", async () => {
+    const user = await manager.create({
+      content: "My background is software development",
+      category: "user",
+      source: "manual",
+    });
+
+    const learning = await manager.create({
+      content: "My background is software development",
+      category: "learning",
+      source: "manual",
+    });
+
+    await manager.approve(user.id);
+    await manager.approve(learning.id);
+
+    const results = await manager.searchRelevantMemories(
+      "Tell me about my background",
+    );
+
+    expect(results[0].id).toBe(user.id);
+  });
+
+  it("should avoid category bonuses when query intents are tied", async () => {
+    const preference = await manager.create({
+      content: "I prefer learning software development",
+      category: "preference",
+      source: "manual",
+    });
+
+    const learning = await manager.create({
+      content: "I prefer learning software development",
+      category: "learning",
+      source: "manual",
+    });
+
+    await manager.approve(preference.id);
+    await manager.approve(learning.id);
+
+    const results = await manager.searchRelevantMemories("I prefer learning");
+
+    expect(results).toHaveLength(2);
+    expect(results.map((memory) => memory.id)).toEqual([
+      preference.id,
+      learning.id,
+    ]);
+  });
+
+  it("should prioritize the strongest intent when multiple intents appear", async () => {
+    const project = await manager.create({
+      content: "My software application project",
+      category: "project",
+      source: "manual",
+    });
+
+    const learning = await manager.create({
+      content: "My software application project",
+      category: "learning",
+      source: "manual",
+    });
+
+    await manager.approve(project.id);
+    await manager.approve(learning.id);
+
+    const results = await manager.searchRelevantMemories(
+      "software project project application",
+    );
+
+    expect(results[0].id).toBe(project.id);
+  });
+
+  it("should return no more than 10 relevant memories", async () => {
+    for (let i = 0; i < 12; i++) {
+      const memory = await manager.create({
+        content: `User prefers dark themes number ${i}`,
+        category: "preference",
+        source: "manual",
+      });
+
+      await manager.approve(memory.id);
+    }
+
+    const results = await manager.searchRelevantMemories("dark themes");
+
+    expect(results).toHaveLength(10);
+  });
 });

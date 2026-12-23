@@ -7,7 +7,86 @@ import type {
   UpdateMemoryInput,
 } from "./memory-types.js";
 
+const STOPWORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "are",
+  "was",
+  "were",
+  "what",
+  "when",
+  "where",
+  "who",
+  "why",
+  "how",
+  "does",
+  "did",
+  "can",
+  "could",
+  "would",
+  "should",
+  "have",
+  "has",
+  "had",
+  "this",
+  "that",
+  "these",
+  "those",
+  "with",
+  "from",
+  "into",
+  "about",
+  "your",
+  "you",
+  "my",
+  "me",
+  "is",
+  "am",
+  "be",
+  "to",
+  "of",
+  "in",
+  "on",
+  "at",
+  "it",
+  "as",
+  "an",
+  "a",
+]);
+
+type MemoryIntent = "preference" | "learning" | "project" | "user";
+
+function detectMemoryIntent(query: string): MemoryIntent | undefined {
+  const normalizedQuery = query.toLowerCase();
+
+  const intentPatterns: Record<MemoryIntent, RegExp> = {
+    preference: /\b(prefer|preference|like|favorite|favourite)\b/g,
+    learning: /\b(learn|learning|study|studying|course|education)\b/g,
+    project: /\b(project|building|developing|application|app|software)\b/g,
+    user: /\b(name|background|about me|who am i)\b/g,
+  };
+
+  const scores = Object.entries(intentPatterns).map(([intent, pattern]) => ({
+    intent: intent as MemoryIntent,
+    score: [...normalizedQuery.matchAll(pattern)].length,
+  }));
+
+  scores.sort((a, b) => b.score - a.score);
+
+  if (scores[0].score === 0) {
+    return undefined;
+  }
+
+  if (scores[0].score === scores[1].score) {
+    return undefined;
+  }
+
+  return scores[0].intent;
+}
+
 export class MemoryManager {
+  private readonly maxRetrievedMemories = 10;
   constructor(private readonly store: MemoryStore) {}
 
   async create(input: CreateMemoryInput): Promise<MemoryEntry> {
@@ -47,11 +126,12 @@ export class MemoryManager {
 
   async searchRelevantMemories(query: string): Promise<MemoryEntry[]> {
     const memories = await this.getApprovedMemories();
+    const intent = detectMemoryIntent(query);
 
     const keywords = query
       .toLowerCase()
       .split(/\W+/)
-      .filter((word) => word.length > 2);
+      .filter((word) => word.length > 2 && !STOPWORDS.has(word));
 
     if (keywords.length === 0) {
       return [];
@@ -65,21 +145,40 @@ export class MemoryManager {
         const score = keywords.reduce((total, keyword) => {
           let points = 0;
 
-          if (content.includes(keyword)) {
+          const wordPattern = new RegExp(`\\b${keyword}\\b`, "i");
+
+          if (wordPattern.test(content)) {
             points += 2;
           }
 
-          if (tags.some((tag) => tag.includes(keyword))) {
+          if (
+            tags.some((tag) => {
+              const tagWords = tag.split(/\W+/);
+              return tagWords.includes(keyword);
+            })
+          ) {
             points += 3;
           }
 
           return total + points;
         }, 0);
 
-        return { memory, score };
+        const phrasePattern =
+          keywords.length > 1
+            ? new RegExp(`\\b${keywords.join("\\s+")}\\b`, "i")
+            : null;
+
+        const phraseBonus = phrasePattern?.test(content) ? 5 : 0;
+
+        const categoryBonus = intent && memory.category === intent ? 4 : 0;
+
+        const finalScore = score + phraseBonus + categoryBonus;
+
+        return { memory, score: finalScore };
       })
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score)
+      .slice(0, this.maxRetrievedMemories)
       .map((item) => item.memory);
   }
 
