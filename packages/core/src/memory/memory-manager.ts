@@ -45,6 +45,44 @@ export class MemoryManager {
     });
   }
 
+  async searchRelevantMemories(query: string): Promise<MemoryEntry[]> {
+    const memories = await this.getApprovedMemories();
+
+    const keywords = query
+      .toLowerCase()
+      .split(/\W+/)
+      .filter((word) => word.length > 2);
+
+    if (keywords.length === 0) {
+      return [];
+    }
+
+    return memories
+      .map((memory) => {
+        const content = memory.content.toLowerCase();
+        const tags = memory.tags.map((tag) => tag.toLowerCase());
+
+        const score = keywords.reduce((total, keyword) => {
+          let points = 0;
+
+          if (content.includes(keyword)) {
+            points += 2;
+          }
+
+          if (tags.some((tag) => tag.includes(keyword))) {
+            points += 3;
+          }
+
+          return total + points;
+        }, 0);
+
+        return { memory, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((item) => item.memory);
+  }
+
   async update(
     id: string,
     input: UpdateMemoryInput,

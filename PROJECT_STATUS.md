@@ -538,4 +538,18 @@ Implemented:
 - Verification with a real AI provider.
 - Secure memory export and backup functionality.
 
-**Next:** Improve intelligent memory retrieval and context management.
+### Step 37 — Intelligent Memory Retrieval
+
+- Implemented relevance-based memory retrieval in `MemoryManager`.
+- Added keyword-based relevance scoring using memory content and tags.
+- Retrieval only considers approved memories; pending and disabled memories are excluded.
+- Integrated relevant memory retrieval into `AIExecutionService` using the latest user message.
+- Relevant memories are injected into AI requests as contextual information.
+- Added tests for relevance ranking, status filtering, and unrelated queries.
+- Updated desktop AI provider service integration tests.
+- Verified: 15 test files passed, 210 tests passed.
+- Verified: Core TypeScript build passed.
+- Verified: Desktop production build passed.
+
+**Status: Completed**
+

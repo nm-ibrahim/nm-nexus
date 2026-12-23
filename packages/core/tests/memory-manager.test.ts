@@ -193,4 +193,66 @@ describe("MemoryManager", () => {
 
     expect(await manager.count()).toBe(2);
   });
+
+  it("should retrieve memories relevant to a query", async () => {
+    const relevant = await manager.create({
+      content: "User prefers dark themes in applications",
+      category: "preference",
+      source: "manual",
+      tags: ["theme", "dark"],
+    });
+
+    const unrelated = await manager.create({
+      content: "User enjoys playing football",
+      category: "user",
+      source: "manual",
+      tags: ["sports"],
+    });
+
+    await manager.approve(relevant.id);
+    await manager.approve(unrelated.id);
+
+    const results = await manager.searchRelevantMemories("dark theme");
+
+    expect(results.length).toBeGreaterThan(0);
+    expect(results[0].id).toBe(relevant.id);
+  });
+
+  it("should never retrieve pending or disabled memories", async () => {
+    const pending = await manager.create({
+      content: "User prefers dark themes",
+      category: "preference",
+      source: "manual",
+    });
+
+    const disabled = await manager.create({
+      content: "User prefers dark applications",
+      category: "preference",
+      source: "manual",
+    });
+
+    await manager.approve(disabled.id);
+    await manager.disable(disabled.id);
+
+    const results = await manager.searchRelevantMemories("dark themes");
+
+    expect(results).toHaveLength(0);
+    expect(results.some((memory) => memory.id === pending.id)).toBe(false);
+  });
+
+  it("should return no results for unrelated queries", async () => {
+    const memory = await manager.create({
+      content: "User prefers dark themes",
+      category: "preference",
+      source: "manual",
+    });
+
+    await manager.approve(memory.id);
+
+    const results = await manager.searchRelevantMemories(
+      "learning mathematics",
+    );
+
+    expect(results).toHaveLength(0);
+  });
 });

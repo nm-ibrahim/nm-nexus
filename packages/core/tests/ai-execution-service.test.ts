@@ -1,4 +1,6 @@
+
 import { describe, it, vi, expect } from "vitest";
+
 import { AIProviderHealthMonitor } from "../src/ai-providers/provider-health.js";
 import { AIProviderRegistry } from "../src/ai-providers/provider-registry.js";
 import { AIProviderManager } from "../src/ai-providers/provider-manager.js";
@@ -21,7 +23,6 @@ describe("AIExecutionService", () => {
     );
 
     const provider = new MockAIProvider();
-
     registry.register(provider);
 
     await manager.initializeProvider("mock-provider", {
@@ -71,7 +72,7 @@ describe("AIExecutionService", () => {
     ).rejects.toThrow();
   });
 
-  it("should include only approved memories in the AI request", async () => {
+  it("should include only relevant approved memories in the AI request", async () => {
     const registry = new AIProviderRegistry();
     const manager = new AIProviderManager(registry);
     const router = new AIProviderRouter(registry);
@@ -125,7 +126,7 @@ describe("AIExecutionService", () => {
       messages: [
         {
           role: "user",
-          content: "Hello NM Nexus!",
+          content: "What dark themes do I prefer?",
         },
       ],
     });
@@ -139,7 +140,9 @@ describe("AIExecutionService", () => {
     expect(sentRequest.messages[0].content).not.toContain("Pending memory");
     expect(sentRequest.messages[0].content).not.toContain("Disabled memory");
 
-    expect(sentRequest.messages.at(-1)?.content).toBe("Hello NM Nexus!");
+    expect(sentRequest.messages.at(-1)?.content).toBe(
+      "What dark themes do I prefer?",
+    );
 
     generateSpy.mockRestore();
   });

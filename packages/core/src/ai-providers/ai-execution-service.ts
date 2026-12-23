@@ -45,10 +45,16 @@ export class AIExecutionService {
 
     const routing = this.router.routeAutomatically(criteria);
 
-    const approvedMemories = this.memoryManager
-      ? await this.memoryManager.getApprovedMemories()
-      : [];
+    const latestUserMessage = [...request.messages]
+      .reverse()
+      .find((message) => message.role === "user");
 
+    const approvedMemories =
+      this.memoryManager && latestUserMessage
+        ? await this.memoryManager.searchRelevantMemories(
+            latestUserMessage.content,
+          )
+        : [];
     const memoryContext =
       approvedMemories.length > 0
         ? {
