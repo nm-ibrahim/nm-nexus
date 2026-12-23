@@ -574,3 +574,28 @@ Implemented:
 - Core tests: 219 passed.
 - Core TypeScript build: successful.
 - Desktop production build: successful.
+
+
+### Step 39 — Advanced Memory Context Management
+
+**Status: COMPLETED**
+
+Implemented:
+
+- Introduced a dedicated `MemoryContextBuilder` to separate memory retrieval from AI context preparation.
+- Added category-based grouping of approved memories.
+- Preserved memory IDs and source metadata in generated context.
+- Added configurable context-size limits, with a default of 6,000 characters.
+- Prevented partial memory entries when applying context limits.
+- Added character-count and truncation metadata.
+- Preserved relevance priority when selecting memories.
+- Ensured pending and disabled memories are excluded.
+- Integrated the context builder into `AIExecutionService`.
+- Added dedicated automated tests for context construction, grouping, filtering, metadata, and size limits.
+
+**Verification:**
+
+- Core test files: 16 passed.
+- Core tests: 226 passed.
+- Core TypeScript build: successful.
+- Desktop production build: successful.

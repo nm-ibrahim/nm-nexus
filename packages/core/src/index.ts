@@ -68,3 +68,4 @@ export * from "./memory/memory-types.js";
 export * from "./memory/memory-store.js";
 export * from "./memory/memory-manager.js";
 export * from "./memory/in-memory-memory-store.js";
+export * from "./memory/memory-context-builder.js";
