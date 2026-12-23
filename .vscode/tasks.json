@@ -8,6 +8,15 @@
 			"problemMatcher": [],
 			"label": "npm: build:core",
 			"detail": "npm run build --workspace=@nm-nexus/core"
+		},
+		{
+			"type": "npm",
+			"script": "build",
+			"path": "apps/desktop",
+			"group": "build",
+			"problemMatcher": [],
+			"label": "npm: build - apps/desktop",
+			"detail": "tsc -b && vite build"
 		}
 	]
 }

@@ -10,6 +10,7 @@ import Settings from './pages/Settings'
 import NotFound from './pages/NotFound'
 import ErrorBoundary from './components/errors/ErrorBoundary'
 import SystemMonitor from './pages/SystemMonitor'
+import Memory from './pages/Memory'
 import './App.css'
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
           <Route path="learning" element={<Learning />} />
           <Route path="development" element={<Development />} />
           <Route path="providers" element={<AIProviders />} />
+          <Route path="memory" element={<Memory />} />
           <Route path="system-monitor" element={<SystemMonitor />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

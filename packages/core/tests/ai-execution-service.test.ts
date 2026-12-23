@@ -1,10 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, vi, expect } from "vitest";
 import { AIProviderHealthMonitor } from "../src/ai-providers/provider-health.js";
 import { AIProviderRegistry } from "../src/ai-providers/provider-registry.js";
 import { AIProviderManager } from "../src/ai-providers/provider-manager.js";
 import { AIProviderRouter } from "../src/ai-providers/provider-router.js";
 import { AIExecutionService } from "../src/ai-providers/ai-execution-service.js";
 import { MockAIProvider } from "../src/ai-providers/mock-provider.js";
+import { MemoryManager, InMemoryMemoryStore } from "../src/index.js";
 
 describe("AIExecutionService", () => {
   it("routes a request and returns the AI response", async () => {
@@ -68,5 +69,78 @@ describe("AIExecutionService", () => {
         ],
       }),
     ).rejects.toThrow();
+  });
+
+  it("should include only approved memories in the AI request", async () => {
+    const registry = new AIProviderRegistry();
+    const manager = new AIProviderManager(registry);
+    const router = new AIProviderRouter(registry);
+    const healthMonitor = new AIProviderHealthMonitor(registry);
+
+    const memoryManager = new MemoryManager(new InMemoryMemoryStore());
+
+    const approved = await memoryManager.create({
+      content: "User prefers dark themes",
+      category: "preference",
+      source: "manual",
+    });
+
+    await memoryManager.approve(approved.id);
+
+    await memoryManager.create({
+      content: "Pending memory",
+      category: "user",
+      source: "manual",
+    });
+
+    const disabled = await memoryManager.create({
+      content: "Disabled memory",
+      category: "user",
+      source: "manual",
+    });
+
+    await memoryManager.approve(disabled.id);
+    await memoryManager.disable(disabled.id);
+
+    const executionService = new AIExecutionService(
+      router,
+      manager,
+      healthMonitor,
+      memoryManager,
+    );
+
+    const provider = new MockAIProvider();
+    registry.register(provider);
+
+    await manager.initializeProvider("mock-provider", {
+      providerId: "mock-provider",
+    });
+
+    await manager.connectProvider("mock-provider");
+
+    const generateSpy = vi.spyOn(manager, "generateResponse");
+
+    await executionService.execute({
+      taskType: "general",
+      messages: [
+        {
+          role: "user",
+          content: "Hello NM Nexus!",
+        },
+      ],
+    });
+
+    const sentRequest = generateSpy.mock.calls[0][1];
+
+    expect(sentRequest.messages[0].role).toBe("system");
+    expect(sentRequest.messages[0].content).toContain(
+      "User prefers dark themes",
+    );
+    expect(sentRequest.messages[0].content).not.toContain("Pending memory");
+    expect(sentRequest.messages[0].content).not.toContain("Disabled memory");
+
+    expect(sentRequest.messages.at(-1)?.content).toBe("Hello NM Nexus!");
+
+    generateSpy.mockRestore();
   });
 });

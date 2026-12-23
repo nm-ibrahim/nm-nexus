@@ -1,10 +1,16 @@
+mod database;
+use database::memory_database::MemoryDatabase;
+use std::path::PathBuf;
+use tauri::Manager;
+use database::memory_database::MemoryRecord;
+use tauri::State;
 
 use serde::Serialize;
 use std::thread;
 use std::time::Duration;
 use sysinfo::{Disks, Networks, System};
 use std::sync::OnceLock;
-use battery::Manager;
+use battery::Manager as BatteryManager;
 
 #[derive(Serialize)]
 struct DeviceInfo {
@@ -246,7 +252,7 @@ async fn get_network_status() -> String {
 
 #[tauri::command]
 fn get_battery_info() -> Result<Vec<BatteryInfo>, String> {
-    let manager = Manager::new()
+    let manager = BatteryManager::new()
         .map_err(|error| error.to_string())?;
 
     let batteries = manager
@@ -278,10 +284,63 @@ fn get_battery_info() -> Result<Vec<BatteryInfo>, String> {
 }
 
 
+#[tauri::command]
+fn save_memory(
+    memory: MemoryRecord,
+    database: State<'_, MemoryDatabase>,
+) -> Result<(), String> {
+    database.save(&memory)
+}
+
+#[tauri::command]
+fn get_memory(
+    id: String,
+    database: State<'_, MemoryDatabase>,
+) -> Result<Option<MemoryRecord>, String> {
+    database.get_by_id(&id)
+}
+
+#[tauri::command]
+fn get_all_memories(
+    database: State<'_, MemoryDatabase>,
+) -> Result<Vec<MemoryRecord>, String> {
+    database.get_all()
+}
+
+#[tauri::command]
+fn delete_memory(
+    id: String,
+    database: State<'_, MemoryDatabase>,
+) -> Result<bool, String> {
+    database.delete(&id)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
+        .setup(|app| {
+            let app_data_dir = app.path().app_data_dir()?;
+
+            std::fs::create_dir_all(&app_data_dir)?;
+
+            let database_path: PathBuf =
+                app_data_dir.join("nm-nexus.db");
+
+            let database = MemoryDatabase::new(&database_path)?;
+
+            app.manage(database);
+
+            if cfg!(debug_assertions) {
+                app.handle().plugin(
+                    tauri_plugin_log::Builder::default()
+                        .level(log::LevelFilter::Info)
+                        .build(),
+                )?;
+            }
+
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_system_info,
             get_device_info,
@@ -291,17 +350,199 @@ pub fn run() {
             get_battery_info,
             get_network_info,
             get_network_status,
+            save_memory,
+            get_memory,
+            get_all_memories,
+            delete_memory,
         ])
-        .setup(|app| {
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
-            Ok(())
-        })
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn create_test_database() -> MemoryDatabase {
+        MemoryDatabase::new(
+            std::path::Path::new(":memory:")
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn test_save_and_get_memory() {
+        let database = create_test_database();
+
+        let memory = MemoryRecord {
+            id: "memory-1".to_string(),
+            content: "I am learning Rust".to_string(),
+            category: "learning".to_string(),
+            source: "manual".to_string(),
+            status: "pending".to_string(),
+            tags: vec!["rust".to_string()],
+            created_at: "2026-12-22T18:00:00Z".to_string(),
+            updated_at: "2026-12-22T18:00:00Z".to_string(),
+            project_id: None,
+            metadata: None,
+        };
+
+        database.save(&memory).unwrap();
+
+        let retrieved = database
+            .get_by_id("memory-1")
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(retrieved.id, memory.id);
+        assert_eq!(retrieved.content, memory.content);
+        assert_eq!(retrieved.category, memory.category);
+        assert_eq!(retrieved.tags, memory.tags);
+    }
+
+    #[test]
+    fn test_get_all_memories() {
+        let database = create_test_database();
+
+        let memory = MemoryRecord {
+            id: "memory-2".to_string(),
+            content: "Learning TypeScript".to_string(),
+            category: "learning".to_string(),
+            source: "manual".to_string(),
+            status: "pending".to_string(),
+            tags: vec!["typescript".to_string()],
+            created_at: "2026-12-22T18:00:00Z".to_string(),
+            updated_at: "2026-12-22T18:00:00Z".to_string(),
+            project_id: None,
+            metadata: None,
+        };
+
+        database.save(&memory).unwrap();
+
+        let memories = database.get_all().unwrap();
+
+        assert_eq!(memories.len(), 1);
+        assert_eq!(memories[0].id, "memory-2");
+    }
+
+    #[test]
+    fn test_delete_memory() {
+        let database = create_test_database();
+
+        let memory = MemoryRecord {
+            id: "memory-3".to_string(),
+            content: "Temporary memory".to_string(),
+            category: "user".to_string(),
+            source: "manual".to_string(),
+            status: "pending".to_string(),
+            tags: vec![],
+            created_at: "2026-12-22T18:00:00Z".to_string(),
+            updated_at: "2026-12-22T18:00:00Z".to_string(),
+            project_id: None,
+            metadata: None,
+        };
+
+        database.save(&memory).unwrap();
+
+        let deleted = database.delete("memory-3").unwrap();
+
+        assert!(deleted);
+        assert!(database.get_by_id("memory-3").unwrap().is_none());
+    }
+
+    #[test]
+    fn test_update_existing_memory() {
+        let database = create_test_database();
+
+        let mut memory = MemoryRecord {
+            id: "memory-4".to_string(),
+            content: "Learning JavaScript".to_string(),
+            category: "learning".to_string(),
+            source: "manual".to_string(),
+            status: "pending".to_string(),
+            tags: vec![],
+            created_at: "2026-12-22T18:00:00Z".to_string(),
+            updated_at: "2026-12-22T18:00:00Z".to_string(),
+            project_id: None,
+            metadata: None,
+        };
+
+        database.save(&memory).unwrap();
+
+        memory.content = "Learning TypeScript".to_string();
+        memory.updated_at = "2026-12-22T18:30:00Z".to_string();
+
+        database.save(&memory).unwrap();
+
+        let updated = database.get_by_id("memory-4").unwrap().unwrap();
+
+        assert_eq!(updated.content, "Learning TypeScript");
+        assert_eq!(database.get_all().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn test_reject_invalid_memory_category() {
+        let database = create_test_database();
+
+        let memory = MemoryRecord {
+            id: "memory-invalid".to_string(),
+            content: "Invalid category test".to_string(),
+            category: "unknown".to_string(),
+            source: "manual".to_string(),
+            status: "pending".to_string(),
+            tags: vec![],
+            created_at: "2026-12-22T18:00:00Z".to_string(),
+            updated_at: "2026-12-22T18:00:00Z".to_string(),
+            project_id: None,
+            metadata: None,
+        };
+
+        let result = database.save(&memory);
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_reject_invalid_memory_status() {
+        let database = create_test_database();
+
+        let memory = MemoryRecord {
+            id: "memory-invalid-status".to_string(),
+            content: "Invalid status test".to_string(),
+            category: "learning".to_string(),
+            source: "manual".to_string(),
+            status: "unknown".to_string(),
+            tags: vec![],
+            created_at: "2026-12-22T18:00:00Z".to_string(),
+            updated_at: "2026-12-22T18:00:00Z".to_string(),
+            project_id: None,
+            metadata: None,
+        };
+
+        let result = database.save(&memory);
+
+        assert!(result.is_err());
+    }
+
+        #[test]
+    fn test_reject_invalid_memory_source() {
+        let database = create_test_database();
+
+        let memory = MemoryRecord {
+            id: "memory-invalid-source".to_string(),
+            content: "Invalid source test".to_string(),
+            category: "learning".to_string(),
+            source: "unknown".to_string(),
+            status: "pending".to_string(),
+            tags: vec![],
+            created_at: "2026-12-22T18:00:00Z".to_string(),
+            updated_at: "2026-12-22T18:00:00Z".to_string(),
+            project_id: None,
+            metadata: None,
+        };
+
+        let result = database.save(&memory);
+
+        assert!(result.is_err());
+    }
 }

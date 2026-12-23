@@ -63,3 +63,8 @@ export type {
 export { AIProviderHealthMonitor } from "./ai-providers/provider-health.js";
 export type { CredentialResolver } from "./ai-providers/credential-resolver.js";
 export { InMemoryCredentialResolver } from "./ai-providers/in-memory-credential-resolver.js";
+
+export * from "./memory/memory-types.js";
+export * from "./memory/memory-store.js";
+export * from "./memory/memory-manager.js";
+export * from "./memory/in-memory-memory-store.js";

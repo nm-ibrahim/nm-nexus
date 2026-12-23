@@ -1,6 +1,10 @@
- import {
+
+import {
   AIProviderManager,
   AIProviderRegistry,
+  AIProviderRouter,
+  AIProviderHealthMonitor,
+  AIExecutionService,
   MockAIProvider,
 } from "@nm-nexus/core";
 
@@ -11,9 +15,20 @@ import type {
   ProviderHealth,
 } from "@nm-nexus/core";
 
+import { memoryManager } from "./memoryService";
+
 class AIProviderService {
   private registry = new AIProviderRegistry();
   private manager = new AIProviderManager(this.registry);
+  private router = new AIProviderRouter(this.registry);
+  private healthMonitor = new AIProviderHealthMonitor(this.registry);
+
+  private executionService = new AIExecutionService(
+    this.router,
+    this.manager,
+    this.healthMonitor,
+    memoryManager,
+  );
 
   constructor() {
     this.registry.register(new MockAIProvider());
@@ -59,7 +74,16 @@ class AIProviderService {
     providerId: string,
     request: AIRequest,
   ): Promise<AIResponse> {
-    return this.manager.generateResponse(providerId, request);
+    const result = await this.executionService.execute({
+      taskType: "general",
+      messages: request.messages,
+      preferredProviderId: providerId,
+      preferredModelId: request.modelId,
+      temperature: request.temperature,
+      maxTokens: request.maxTokens,
+    });
+
+    return result.response;
   }
 }
 
