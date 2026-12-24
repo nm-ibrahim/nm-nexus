@@ -105,7 +105,8 @@
 }
 
 .project-form-group input,
-.project-form-group textarea {
+.project-form-group textarea,
+.project-form-group select {
   width: 100%;
   padding: 13px 14px;
   border: 1px solid #383044;
@@ -116,6 +117,21 @@
   font: inherit;
   font-size: 13px;
   transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.project-form-group select {
+  cursor: pointer;
+  appearance: auto;
+}
+
+.project-form-group select:focus {
+  border-color: #9165e8;
+  box-shadow: 0 0 0 3px rgba(145, 101, 232, 0.15);
+}
+
+.project-form-group select option {
+  background: #171421;
+  color: #eeeaf6;
 }
 
 .project-form-group textarea {
@@ -135,10 +151,10 @@
 }
 
 .project-form-actions {
-  grid-column: 1 / -1;
   display: flex;
-  justify-content: flex-end;
-  margin-top: 5px;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
 }
 
 .project-create-button {
@@ -301,5 +317,112 @@
 
   .project-form-section {
     padding: 20px;
+  }
+}
+
+
+/* Project details page */
+
+.project-details-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.project-details-content p {
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.project-details-content p:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.project-details-content strong {
+  display: inline-block;
+  min-width: 125px;
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.project-details-content .project-status {
+  margin-left: 8px;
+}
+
+/* Project form actions */
+
+.project-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.project-form-actions button {
+  min-height: 42px;
+  padding: 11px 20px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* Primary button - Save Changes */
+
+.project-form-actions .project-create-button {
+  border: 1px solid #9165e8;
+  background: #9165e8;
+  color: #ffffff;
+}
+
+.project-form-actions .project-create-button:hover {
+  border-color: #a783f5;
+  background: #a783f5;
+}
+
+/* Secondary button - Cancel */
+
+.project-form-actions button:not(.project-create-button) {
+  border: 1px solid #383044;
+  background: #171421;
+  color: #c4bbd3;
+}
+
+.project-form-actions button:not(.project-create-button):hover {
+  border-color: #9165e8;
+  background: #211b30;
+  color: #eeeaf6;
+}
+
+/* Disabled state */
+
+.project-form-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Responsive layout */
+
+@media (max-width: 600px) {
+  .project-details-content strong {
+    display: block;
+    margin-bottom: 5px;
+  }
+
+  .project-form-actions {
+    flex-wrap: wrap;
   }
 }

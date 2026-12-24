@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-
+import { useNavigate } from "react-router-dom";
 import type { ProjectEntry } from "@nm-nexus/core";
 
 import { projectManager } from "../services/projectService";
 import "./Projects.css";
 
 function Projects() {
+  const navigate = useNavigate();
+
   const [projects, setProjects] = useState<ProjectEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -165,7 +167,19 @@ function Projects() {
         {!loading && projects.length > 0 && (
           <section className="projects-grid">
             {projects.map((project) => (
-              <article className="project-card" key={project.id}>
+              <article
+                className="project-card"
+                key={project.id}
+                onClick={() => navigate(`/projects/${project.id}`)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    navigate(`/projects/${project.id}`);
+                  }
+                }}
+              >
                 <h2>{project.name}</h2>
 
                 <p>{project.description || "No description provided."}</p>
