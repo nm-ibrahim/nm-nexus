@@ -54,6 +54,15 @@ function MainLayout() {
           </NavLink>
 
           <NavLink
+            to="/projects"
+            className={({ isActive }) =>
+              isActive ? "nav-item active" : "nav-item"
+            }
+          >
+            Projects
+          </NavLink>
+
+          <NavLink
             to="/providers"
             className={({ isActive }) =>
               isActive ? "nav-item active" : "nav-item"

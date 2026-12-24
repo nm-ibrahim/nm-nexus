@@ -64,8 +64,15 @@ export { AIProviderHealthMonitor } from "./ai-providers/provider-health.js";
 export type { CredentialResolver } from "./ai-providers/credential-resolver.js";
 export { InMemoryCredentialResolver } from "./ai-providers/in-memory-credential-resolver.js";
 
+// Memory Management System
 export * from "./memory/memory-types.js";
 export * from "./memory/memory-store.js";
 export * from "./memory/memory-manager.js";
 export * from "./memory/in-memory-memory-store.js";
 export * from "./memory/memory-context-builder.js";
+
+// Project Management System
+export * from "./projects/project-types.js";
+export * from "./projects/project-store.js";
+export * from "./projects/in-memory-project-store.js";
+export * from "./projects/project-manager.js";

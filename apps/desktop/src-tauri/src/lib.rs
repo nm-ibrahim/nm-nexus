@@ -3,12 +3,13 @@ use database::memory_database::MemoryDatabase;
 use std::path::PathBuf;
 use tauri::Manager;
 use database::memory_database::MemoryRecord;
+use database::project_database::ProjectRecord;
 use tauri::State;
 
 use serde::Serialize;
 use std::thread;
 use std::time::Duration;
-use sysinfo::{Disks, Networks, System};
+use sysinfo::{ Disks, Networks, System };
 use std::sync::OnceLock;
 use battery::Manager as BatteryManager;
 
@@ -78,14 +79,11 @@ struct BatteryInfo {
 fn get_device_info() -> DeviceInfo {
     static HOSTNAME: OnceLock<String> = OnceLock::new();
 
-    let hostname = HOSTNAME
-        .get_or_init(|| {
-            System::host_name().unwrap_or_else(|| "Unknown device".to_string())
-        })
-        .clone();
+    let hostname = HOSTNAME.get_or_init(|| {
+        System::host_name().unwrap_or_else(|| "Unknown device".to_string())
+    }).clone();
 
-    let os_version =
-        System::long_os_version().unwrap_or_else(|| "Unknown version".to_string());
+    let os_version = System::long_os_version().unwrap_or_else(|| "Unknown version".to_string());
 
     DeviceInfo {
         operating_system: System::name().unwrap_or_else(|| std::env::consts::OS.to_string()),
@@ -104,10 +102,7 @@ fn get_device_info() -> DeviceInfo {
 
 #[tauri::command]
 fn get_system_info() -> String {
-    format!(
-        "NM Nexus is running on {}.",
-        std::env::consts::OS
-    )
+    format!("NM Nexus is running on {}.", std::env::consts::OS)
 }
 
 #[tauri::command]
@@ -119,11 +114,7 @@ fn get_memory_info() -> MemoryInfo {
     let used = system.used_memory();
     let available = total.saturating_sub(used);
 
-    let percentage = if total > 0 {
-        (used as f64 / total as f64) * 100.0
-    } else {
-        0.0
-    };
+    let percentage = if total > 0 { ((used as f64) / (total as f64)) * 100.0 } else { 0.0 };
 
     MemoryInfo {
         total_memory: total,
@@ -151,10 +142,10 @@ fn get_cpu_info() -> CpuInfo {
     let logical_cores = cpus.len();
 
     let usage_percentage = if logical_cores > 0 {
-        cpus.iter()
+        cpus
+            .iter()
             .map(|cpu| cpu.cpu_usage())
-            .sum::<f32>()
-            / logical_cores as f32
+            .sum::<f32>() / (logical_cores as f32)
     } else {
         0.0
     };
@@ -189,11 +180,7 @@ fn get_disk_info() -> Vec<DiskInfo> {
             let available = disk.available_space();
             let used = total.saturating_sub(available);
 
-            let percentage = if total > 0 {
-                (used as f64 / total as f64) * 100.0
-            } else {
-                0.0
-            };
+            let percentage = if total > 0 { ((used as f64) / (total as f64)) * 100.0 } else { 0.0 };
 
             DiskInfo {
                 name: disk.name().to_string_lossy().into_owned(),
@@ -230,34 +217,26 @@ async fn get_network_status() -> String {
         return "disconnected".to_string();
     }
 
-    let client = match tauri_plugin_http::reqwest::Client::builder()
-        .timeout(Duration::from_secs(3))
-        .build()
+    let client = match
+        tauri_plugin_http::reqwest::Client::builder().timeout(Duration::from_secs(3)).build()
     {
         Ok(client) => client,
-        Err(_) => return "unavailable".to_string(),
+        Err(_) => {
+            return "unavailable".to_string();
+        }
     };
 
-    match client
-        .get("https://connectivitycheck.gstatic.com/generate_204")
-        .send()
-        .await
-    {
-        Ok(response) if response.status().is_success() => {
-            "connected".to_string()
-        }
+    match client.get("https://connectivitycheck.gstatic.com/generate_204").send().await {
+        Ok(response) if response.status().is_success() => { "connected".to_string() }
         _ => "unavailable".to_string(),
     }
 }
 
 #[tauri::command]
 fn get_battery_info() -> Result<Vec<BatteryInfo>, String> {
-    let manager = BatteryManager::new()
-        .map_err(|error| error.to_string())?;
+    let manager = BatteryManager::new().map_err(|error| error.to_string())?;
 
-    let batteries = manager
-        .batteries()
-        .map_err(|error| error.to_string())?;
+    let batteries = manager.batteries().map_err(|error| error.to_string())?;
 
     let mut results = Vec::new();
 
@@ -268,10 +247,7 @@ fn get_battery_info() -> Result<Vec<BatteryInfo>, String> {
 
         results.push(BatteryInfo {
             percentage: battery.state_of_charge().value * 100.0,
-            is_charging: matches!( 
-              battery.state(),
-              battery::State::Charging | battery::State::Full
-            ),
+            is_charging: matches!(battery.state(), battery::State::Charging | battery::State::Full),
             state,
             energy: battery.energy().value,
             energy_full: battery.energy_full().value,
@@ -283,78 +259,98 @@ fn get_battery_info() -> Result<Vec<BatteryInfo>, String> {
     Ok(results)
 }
 
-
 #[tauri::command]
-fn save_memory(
-    memory: MemoryRecord,
-    database: State<'_, MemoryDatabase>,
-) -> Result<(), String> {
+fn save_memory(memory: MemoryRecord, database: State<'_, MemoryDatabase>) -> Result<(), String> {
     database.save(&memory)
 }
 
 #[tauri::command]
 fn get_memory(
     id: String,
-    database: State<'_, MemoryDatabase>,
+    database: State<'_, MemoryDatabase>
 ) -> Result<Option<MemoryRecord>, String> {
     database.get_by_id(&id)
 }
 
 #[tauri::command]
-fn get_all_memories(
-    database: State<'_, MemoryDatabase>,
-) -> Result<Vec<MemoryRecord>, String> {
+fn get_all_memories(database: State<'_, MemoryDatabase>) -> Result<Vec<MemoryRecord>, String> {
     database.get_all()
 }
 
 #[tauri::command]
-fn delete_memory(
-    id: String,
-    database: State<'_, MemoryDatabase>,
-) -> Result<bool, String> {
+fn delete_memory(id: String, database: State<'_, MemoryDatabase>) -> Result<bool, String> {
     database.delete(&id)
+}
+
+#[tauri::command]
+fn save_project(project: ProjectRecord, database: State<'_, MemoryDatabase>) -> Result<(), String> {
+    database.save_project(&project)
+}
+
+#[tauri::command]
+fn get_project(
+    id: String,
+    database: State<'_, MemoryDatabase>
+) -> Result<Option<ProjectRecord>, String> {
+    database.get_project(&id)
+}
+
+#[tauri::command]
+fn get_all_projects(database: State<'_, MemoryDatabase>) -> Result<Vec<ProjectRecord>, String> {
+    database.get_all_projects()
+}
+
+#[tauri::command]
+fn delete_project(id: String, database: State<'_, MemoryDatabase>) -> Result<bool, String> {
+    database.delete_project(&id)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    tauri::Builder
+        ::default()
         .plugin(tauri_plugin_http::init())
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
 
             std::fs::create_dir_all(&app_data_dir)?;
 
-            let database_path: PathBuf =
-                app_data_dir.join("nm-nexus.db");
+            let database_path: PathBuf = app_data_dir.join("nm-nexus.db");
 
             let database = MemoryDatabase::new(&database_path)?;
 
             app.manage(database);
 
             if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
+                app
+                    .handle()
+                    .plugin(
+                        tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build()
+                    )?;
             }
 
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            get_system_info,
-            get_device_info,
-            get_memory_info,
-            get_cpu_info,
-            get_disk_info,
-            get_battery_info,
-            get_network_info,
-            get_network_status,
-            save_memory,
-            get_memory,
-            get_all_memories,
-            delete_memory,
-        ])
+        .invoke_handler(
+            tauri::generate_handler![
+                get_system_info,
+                get_device_info,
+                get_memory_info,
+                get_cpu_info,
+                get_disk_info,
+                get_battery_info,
+                get_network_info,
+                get_network_status,
+                save_memory,
+                get_memory,
+                get_all_memories,
+                delete_memory,
+                save_project,
+                get_project,
+                get_all_projects,
+                delete_project,
+            ]
+        )
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
 }
@@ -364,10 +360,7 @@ mod tests {
     use super::*;
 
     fn create_test_database() -> MemoryDatabase {
-        MemoryDatabase::new(
-            std::path::Path::new(":memory:")
-        )
-        .unwrap()
+        MemoryDatabase::new(std::path::Path::new(":memory:")).unwrap()
     }
 
     #[test]
@@ -389,10 +382,7 @@ mod tests {
 
         database.save(&memory).unwrap();
 
-        let retrieved = database
-            .get_by_id("memory-1")
-            .unwrap()
-            .unwrap();
+        let retrieved = database.get_by_id("memory-1").unwrap().unwrap();
 
         assert_eq!(retrieved.id, memory.id);
         assert_eq!(retrieved.content, memory.content);
@@ -524,7 +514,7 @@ mod tests {
         assert!(result.is_err());
     }
 
-        #[test]
+    #[test]
     fn test_reject_invalid_memory_source() {
         let database = create_test_database();
 

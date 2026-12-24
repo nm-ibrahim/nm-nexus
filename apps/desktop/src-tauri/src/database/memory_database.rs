@@ -23,6 +23,40 @@ pub struct MemoryDatabase {
 }
 
 impl MemoryDatabase {
+    pub fn save_project(
+        &self,
+        project: &crate::database::project_database::ProjectRecord
+    ) -> Result<(), String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::project_database::save_project(&connection, project)
+    }
+
+    pub fn get_project(
+        &self,
+        id: &str
+    ) -> Result<Option<crate::database::project_database::ProjectRecord>, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::project_database::get_project(&connection, id)
+    }
+
+    pub fn get_all_projects(
+        &self
+    ) -> Result<Vec<crate::database::project_database::ProjectRecord>, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::project_database::get_all_projects(&connection)
+    }
+
+    pub fn delete_project(&self, id: &str) -> Result<bool, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::project_database::delete_project(&connection, id)
+    }
+}
+
+impl MemoryDatabase {
     pub fn new(path: &Path) -> Result<Self, rusqlite::Error> {
         let connection = Connection::open(path)?;
 
@@ -57,6 +91,8 @@ impl MemoryDatabase {
             ON memories(project_id);
             "
         )?;
+
+        crate::database::project_database::initialize_project_table(&connection)?;
 
         Ok(Self {
             connection: Mutex::new(connection),

@@ -11,6 +11,7 @@ import NotFound from './pages/NotFound'
 import ErrorBoundary from './components/errors/ErrorBoundary'
 import SystemMonitor from './pages/SystemMonitor'
 import Memory from './pages/Memory'
+import Projects from './pages/Projects'
 import './App.css'
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
           <Route path="assistant" element={<Assistant />} />
           <Route path="learning" element={<Learning />} />
           <Route path="development" element={<Development />} />
+          <Route path="projects" element={<Projects />} />
           <Route path="providers" element={<AIProviders />} />
           <Route path="memory" element={<Memory />} />
           <Route path="system-monitor" element={<SystemMonitor />} />
