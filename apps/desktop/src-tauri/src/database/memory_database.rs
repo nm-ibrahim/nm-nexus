@@ -184,23 +184,31 @@ impl MemoryDatabase {
         Ok(result)
     }
 
-    // Retrieve all memories.
+    // Retrieve all memories, optionally restricted to a project.
     pub fn get_all(&self) -> Result<Vec<MemoryRecord>, String> {
+        self.get_all_by_project(None)
+    }
+
+    pub fn get_all_by_project(
+        &self,
+        project_id: Option<&str>
+    ) -> Result<Vec<MemoryRecord>, String> {
         let connection = self.connection.lock().map_err(|error| error.to_string())?;
 
         let mut statement = connection
             .prepare(
                 "
-            SELECT id, content, category, source, status,
-                   tags, project_id, metadata, created_at, updated_at
-            FROM memories
-            ORDER BY created_at DESC
-            "
+                SELECT id, content, category, source, status,
+                       tags, project_id, metadata, created_at, updated_at
+                FROM memories
+                WHERE (?1 IS NULL OR project_id = ?1)
+                ORDER BY created_at DESC
+                "
             )
             .map_err(|error| error.to_string())?;
 
         let rows = statement
-            .query_map([], |row| {
+            .query_map(params![project_id], |row| {
                 let tags_json: String = row.get(5)?;
                 let metadata_json: Option<String> = row.get(7)?;
 

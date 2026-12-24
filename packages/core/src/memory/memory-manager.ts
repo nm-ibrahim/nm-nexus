@@ -124,8 +124,15 @@ export class MemoryManager {
     });
   }
 
-  async searchRelevantMemories(query: string): Promise<MemoryEntry[]> {
-    const memories = await this.getApprovedMemories();
+  async searchRelevantMemories(
+    query: string,
+    projectId?: string,
+  ): Promise<MemoryEntry[]> {
+    const memories = await this.store.getAll({
+      status: "approved",
+      ...(projectId ? { projectId } : {}),
+    });
+
     const intent = detectMemoryIntent(query);
 
     const keywords = query

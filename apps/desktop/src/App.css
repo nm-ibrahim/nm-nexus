@@ -2,15 +2,19 @@
 
 .app-layout {
   display: flex;
+  width: 100%;
+  min-width: 0;
   min-height: 100vh;
   background: var(--bg-primary);
+  overflow: hidden;
 }
 
 /* Sidebar */
 
 .sidebar {
   width: 260px;
-  min-width: 260px;
+  min-width: 0;
+  flex: 0 0 260px;
   min-height: 100vh;
   padding: 28px 18px 20px;
   display: flex;
@@ -160,13 +164,35 @@
   background: #100e15;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
   .sidebar {
-    width: 190px;
+    flex-basis: 220px;
+    width: 220px;
+    padding: 24px 12px 18px;
   }
 
   .main-content {
     padding: 28px 22px;
+  }
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    flex-basis: 190px;
+    width: 190px;
+    padding: 20px 10px;
+  }
+
+  .main-content {
+    padding: 22px 16px;
+  }
+
+  .dashboard-header h1 {
+    font-size: 28px;
+  }
+
+  .welcome-card {
+    padding: 26px;
   }
 }
 
@@ -363,18 +389,56 @@
 }
 /* Responsive dashboard */
 
-@media (max-width: 600px) {
+/* Responsive dashboard */
+
+@media (max-width: 1000px) {
   .dashboard-header {
     gap: 16px;
     margin-bottom: 30px;
   }
 
   .dashboard-header h1 {
-    font-size: 25px;
+    font-size: 28px;
   }
 
   .welcome-card {
-    padding: 25px;
+    padding: 30px;
+  }
+
+  .welcome-card h2 {
+    font-size: 25px;
+  }
+
+  .quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .quick-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-header {
+    align-items: flex-start;
+  }
+
+  .dashboard-header h1 {
+    font-size: 23px;
+  }
+
+  .dashboard-header p:last-child {
+    font-size: 12px;
+  }
+
+  .user-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .welcome-card {
+    padding: 22px;
   }
 
   .welcome-card h2 {
@@ -386,64 +450,179 @@
   }
 
   .quick-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 
   .quick-card {
-    padding: 22px;
+    padding: 18px;
   }
 }
 
-/* System Status */
+
+/* System Monitor */
 
 .system-status {
-  margin-top: 24px;
-  padding: 24px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 28px;
+  padding: 26px;
+  background: linear-gradient(145deg, #1c1926, #17141f);
+  border: 1px solid #302a3b;
+  border-radius: 16px;
+  box-sizing: border-box;
 }
+
+/* Section Header */
 
 .section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   margin-bottom: 22px;
 }
 
 .section-header h2 {
   margin: 0;
-  font-size: 16px;
+  color: #eee8f7;
+  font-size: 17px;
+  font-weight: 650;
 }
 
 .status-badge {
-  padding: 6px 10px;
+  flex-shrink: 0;
+  padding: 6px 11px;
+  border: 1px solid rgba(66, 201, 138, 0.2);
   border-radius: 20px;
-  background: #19372d;
+  background: rgba(66, 201, 138, 0.1);
   color: #55d6a0;
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 650;
 }
 
-.system-status-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-secondary);
+/* Subtitle */
+
+.system-status-subtitle {
+  margin: 7px 0 0;
+  color: #92899f;
   font-size: 12px;
+  line-height: 1.5;
 }
 
-.system-status-item:last-child {
-  border-bottom: none;
+/* Service Grid */
+
+.system-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 
-.status-indicator {
-  color: #55d6a0;
+/* Service Card */
+
+.system-service-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+  padding: 18px;
+  background: linear-gradient(145deg, #24202f, #1c1925);
+  border: 1px solid #352d43;
+  border-radius: 12px;
+  box-sizing: border-box;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.system-service-card:hover {
+  background: #282136;
+  border-color: #60447e;
+}
+
+/* Service Information */
+
+.system-service-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+
+.system-service-info h3 {
+  margin: 0;
+  color: #eee8f7;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.system-service-info p {
+  margin: 6px 0 0;
+  color: #92899f;
   font-size: 11px;
-  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Status Dots */
+
+.system-service-dot {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.system-service-dot.online {
+  background: #42c98a;
+  box-shadow: 0 0 9px rgba(66, 201, 138, 0.4);
+}
+
+.system-service-dot.offline {
+  background: #ed879e;
+  box-shadow: 0 0 9px rgba(237, 135, 158, 0.25);
+}
+
+/* Status Labels */
+
+.system-service-status {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.system-service-status.online {
+  background: rgba(66, 201, 138, 0.12);
+  color: #55d6a0;
+}
+
+.system-service-status.offline {
+  background: rgba(237, 135, 158, 0.12);
+  color: #ed879e;
+}
+
+/* Responsive System Monitor */
+
+@media (max-width: 1000px) {
+  .system-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .system-status {
+    padding: 18px;
+  }
+
+  .system-status-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section-header {
+    align-items: flex-start;
+  }
 }
 
 /* Recent Activity */
@@ -532,9 +711,9 @@
 }
 
 .activity-time {
-  color: #92899f;
-  font-size: 10px;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 /* Activity Status */
@@ -567,7 +746,7 @@
 /* Recent Activity Responsive Layout */
 
 @media (max-width: 760px) {
-  .recent-activity {
+  .recent-ac tivity {
     padding: 18px;
   }
 
@@ -655,7 +834,6 @@
   font-size: 11px;
   line-height: 1.6;
 }
-
 
 /* AI Provider Manager */
 
@@ -924,7 +1102,6 @@
 
 /*conversation history  */
 
-
 .conversation-history {
   margin-top: 24px;
   padding-top: 20px;
@@ -975,7 +1152,6 @@
   overflow-wrap: anywhere;
 }
 
-
 /* =================================
    SYSTEM MONITOR
 ================================= */
@@ -1015,20 +1191,48 @@
   margin-bottom: 20px;
 }
 
-.system-monitor .system-grid {
-  display: block;
-  column-count: 2;
-  column-gap: 20px;
-  column-fill: balance;
+/* SYSTEM MONITOR HARDWARE GRID */
+
+.system-monitor > .system-overview:first-of-type .system-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-template-areas:
+    "processor memory"
+    "processor battery"
+    "storage network";
+  gap: 20px;
+  align-items: stretch;
+  width: 100%;
 }
 
-.system-monitor .system-grid .system-card {
-  display: inline-block;
-  width: 100%;
-  margin-bottom: 20px;
-  break-inside: avoid;
-  vertical-align: top;
+.system-monitor > .system-overview:first-of-type .system-grid > .system-card:nth-child(1) {
+  grid-area: processor;
 }
+
+.system-monitor > .system-overview:first-of-type .system-grid > .system-card:nth-child(2) {
+  grid-area: memory;
+}
+
+.system-monitor > .system-overview:first-of-type .system-grid > .system-card:nth-child(3) {
+  grid-area: storage;
+}
+
+.system-monitor > .system-overview:first-of-type .system-grid > .system-card:nth-child(4) {
+  grid-area: battery;
+}
+
+.system-monitor > .system-overview:first-of-type .system-grid > .system-card:nth-child(5) {
+  grid-area: network;
+}
+
+.system-monitor > .system-overview:first-of-type .system-grid .system-card {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  break-inside: auto;
+}
+
+/* SYSTEM MONITOR CARDS */
 
 .system-monitor .system-card {
   display: block;
@@ -1036,7 +1240,9 @@
   border: 1px solid #302a3b;
   border-radius: 15px;
   background: linear-gradient(145deg, #1e1a29, #17141e);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .system-monitor .system-card:hover {
@@ -1112,7 +1318,6 @@
   border-top: 1px solid #302a3b;
 }
 
-
 /* System Monitor Header */
 
 .monitor-header-content {
@@ -1181,7 +1386,6 @@
   }
 }
 
-
 /* Error messages */
 
 .system-errors {
@@ -1199,9 +1403,9 @@
 
 /* Responsive layout */
 
-@media(max-width:900px) {
+@media (max-width: 900px) {
   .system-monitor .system-grid {
-    column-count: 1;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1245,6 +1449,59 @@
 .dashboard-monitor-card .system-monitor-action:focus-visible {
   outline: 2px solid #b18aff;
   outline-offset: 3px;
+}
+
+/* CPU CORES COLLAPSIBLE SECTION */
+
+.cpu-cores-details {
+  margin-top: 22px;
+  border: 1px solid #302a3b;
+  border-radius: 12px;
+  background: rgba(16, 14, 21, 0.45);
+  overflow: hidden;
+}
+
+.cpu-cores-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  color: #eee8f7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cpu-cores-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.cpu-cores-details summary::after {
+  content: "+";
+  color: #b18aff;
+  font-size: 18px;
+}
+
+.cpu-cores-details[open] summary::after {
+  content: "−";
+}
+
+.cpu-cores-details summary span {
+  margin-left: auto;
+  color: #92899f;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.cpu-cores-list {
+  padding: 0 16px 16px;
+  border-top: 1px solid #302a3b;
+}
+
+.cpu-cores-list .monitor-progress {
+  margin-top: 16px;
 }
 
 /* CPU USAGE HISTORY */
@@ -1313,7 +1570,7 @@
 }
 
 .network-interface h4 {
-  margin: 20px 0 14px;
+  margin: 14px 0 10px;
   color: #c7aaff;
   font-size: 12px;
   font-weight: 650;
@@ -1322,8 +1579,8 @@
 .network-speed-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0;
+  gap: 10px;
+  margin: 12px 0;
 }
 
 .network-speed-details p {
@@ -1332,7 +1589,7 @@
   gap: 8px;
   min-width: 0;
   margin: 0 !important;
-  padding: 14px;
+  padding: 11px;
   border: 1px solid #3a304b;
   border-radius: 10px;
   background: rgba(16, 14, 21, 0.55);
@@ -1364,7 +1621,7 @@
 .network-history svg {
   display: block;
   width: 100%;
-  height: 120px;
+  height: 85px;
   overflow: visible;
 }
 
@@ -1523,4 +1780,3 @@
   color: #aaa0b8;
   background: rgba(160, 150, 175, 0.12);
 }
-

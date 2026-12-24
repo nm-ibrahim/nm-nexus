@@ -1,10 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-import type {
-  MemoryEntry,
-  MemoryFilter,
-  MemoryStore,
-} from "@nm-nexus/core";
+import type { MemoryEntry, MemoryFilter, MemoryStore } from "@nm-nexus/core";
 
 export class TauriMemoryStore implements MemoryStore {
   async save(memory: MemoryEntry): Promise<void> {
@@ -12,18 +8,15 @@ export class TauriMemoryStore implements MemoryStore {
   }
 
   async getById(id: string): Promise<MemoryEntry | undefined> {
-    const memory = await invoke<MemoryEntry | null>(
-      "get_memory",
-      { id },
-    );
+    const memory = await invoke<MemoryEntry | null>("get_memory", { id });
 
     return memory ?? undefined;
   }
 
   async getAll(filter?: MemoryFilter): Promise<MemoryEntry[]> {
-    const memories = await invoke<MemoryEntry[]>(
-      "get_all_memories",
-    );
+    const memories = await invoke<MemoryEntry[]>("get_all_memories", {
+      projectId: filter?.projectId ?? null,
+    });
 
     if (!filter) return memories;
 
@@ -37,10 +30,6 @@ export class TauriMemoryStore implements MemoryStore {
       }
 
       if (filter.status && memory.status !== filter.status) {
-        return false;
-      }
-
-      if (filter.projectId && memory.projectId !== filter.projectId) {
         return false;
       }
 
@@ -62,9 +51,7 @@ export class TauriMemoryStore implements MemoryStore {
   async clear(): Promise<void> {
     const memories = await this.getAll();
 
-    await Promise.all(
-      memories.map((memory) => this.delete(memory.id)),
-    );
+    await Promise.all(memories.map((memory) => this.delete(memory.id)));
   }
 
   async count(): Promise<number> {

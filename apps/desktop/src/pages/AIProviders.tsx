@@ -1,13 +1,20 @@
 import { useEffect, useState } from "react";
-
+import { projectManager } from "../services/projectService";
 import { aiProviderService } from "../services/aiProviderService";
 
-import type { AIMessage, AIProvider, ProviderHealth } from "@nm-nexus/core";
+import type {
+  AIMessage,
+  AIProvider,
+  ProjectEntry,
+  ProviderHealth,
+} from "@nm-nexus/core";
 
 function AIProviders() {
   const [testMessage, setTestMessage] = useState("");
   const [selectedModelId, setSelectedModelId] = useState("");
   const [conversation, setConversation] = useState<AIMessage[]>([]);
+  const [projects, setProjects] = useState<ProjectEntry[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState("");
   const [sending, setSending] = useState(false);
 
   const [providers, setProviders] = useState<AIProvider[]>([]);
@@ -108,6 +115,32 @@ function AIProviders() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProjects() {
+      try {
+        const savedProjects = await projectManager.getAll();
+
+        if (!cancelled) {
+          setProjects(savedProjects);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? err.message : "Failed to load projects.",
+          );
+        }
+      }
+    }
+
+    void loadProjects();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   async function handleConnect() {
     try {
       setConnecting(true);
@@ -183,6 +216,7 @@ function AIProviders() {
           modelId: selectedModel.id,
           messages: updatedConversation,
         },
+        selectedProjectId || undefined,
       );
 
       setConversation([
@@ -192,6 +226,8 @@ function AIProviders() {
           content: response.content,
         },
       ]);
+
+      setTestMessage("");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to generate AI response.",
@@ -317,6 +353,21 @@ function AIProviders() {
             {availableModels.map((model) => (
               <option key={model.id} value={model.id}>
                 {model.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={selectedProjectId}
+            onChange={(event) => {
+              setSelectedProjectId(event.target.value);
+            }}
+          >
+            <option value="">No project selected</option>
+
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
               </option>
             ))}
           </select>

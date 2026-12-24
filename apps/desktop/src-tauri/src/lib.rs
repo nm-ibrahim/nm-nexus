@@ -273,8 +273,11 @@ fn get_memory(
 }
 
 #[tauri::command]
-fn get_all_memories(database: State<'_, MemoryDatabase>) -> Result<Vec<MemoryRecord>, String> {
-    database.get_all()
+fn get_all_memories(
+    project_id: Option<String>,
+    database: State<'_, MemoryDatabase>
+) -> Result<Vec<MemoryRecord>, String> {
+    database.get_all_by_project(project_id.as_deref())
 }
 
 #[tauri::command]
@@ -348,7 +351,7 @@ pub fn run() {
                 save_project,
                 get_project,
                 get_all_projects,
-                delete_project,
+                delete_project
             ]
         )
         .run(tauri::generate_context!())
@@ -534,5 +537,45 @@ mod tests {
         let result = database.save(&memory);
 
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_get_memories_by_project() {
+        let database = create_test_database();
+
+        let memory_a = MemoryRecord {
+            id: "memory-project-a".to_string(),
+            content: "Project A development notes".to_string(),
+            category: "project".to_string(),
+            source: "project".to_string(),
+            status: "approved".to_string(),
+            tags: vec!["project-a".to_string()],
+            created_at: "2026-12-24T08:00:00Z".to_string(),
+            updated_at: "2026-12-24T08:00:00Z".to_string(),
+            project_id: Some("project-a".to_string()),
+            metadata: None,
+        };
+
+        let memory_b = MemoryRecord {
+            id: "memory-project-b".to_string(),
+            content: "Project B development notes".to_string(),
+            category: "project".to_string(),
+            source: "project".to_string(),
+            status: "approved".to_string(),
+            tags: vec!["project-b".to_string()],
+            created_at: "2026-12-24T09:00:00Z".to_string(),
+            updated_at: "2026-12-24T09:00:00Z".to_string(),
+            project_id: Some("project-b".to_string()),
+            metadata: None,
+        };
+
+        database.save(&memory_a).unwrap();
+        database.save(&memory_b).unwrap();
+
+        let memories = database.get_all_by_project(Some("project-a")).unwrap();
+
+        assert_eq!(memories.len(), 1);
+        assert_eq!(memories[0].id, "memory-project-a");
+        assert_eq!(memories[0].project_id.as_deref(), Some("project-a"));
     }
 }

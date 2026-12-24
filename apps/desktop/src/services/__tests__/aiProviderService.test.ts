@@ -22,12 +22,6 @@ vi.mock("../memoryService", () => ({
   },
 }));
 
-vi.mock("../memoryService", () => ({
-  memoryManager: {
-    searchRelevantMemories: mockSearchRelevantMemories,
-  },
-}));
-
 import { aiProviderService } from "../aiProviderService";
 
 describe("AIProviderService memory integration", () => {
@@ -54,6 +48,7 @@ describe("AIProviderService memory integration", () => {
 
     expect(mockSearchRelevantMemories).toHaveBeenCalledWith(
       "What dark purple themes do I prefer?",
+      undefined,
     );
 
     expect(generateSpy).toHaveBeenCalledOnce();

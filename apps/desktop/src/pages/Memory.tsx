@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import type { MemoryEntry, MemoryCategory, MemoryStatus } from "@nm-nexus/core";
-
+import type {
+  MemoryEntry,
+  MemoryCategory,
+  MemoryStatus,
+  ProjectEntry,
+} from "@nm-nexus/core";
 import { memoryManager } from "../services/memoryService";
+import { projectManager } from "../services/projectService";
 import "./Memory.css";
 
 function Memory() {
@@ -13,10 +18,13 @@ function Memory() {
   const [categoryFilter, setCategoryFilter] = useState<MemoryCategory | "all">(
     "all",
   );
+  const [projectFilter, setProjectFilter] = useState("all");
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newContent, setNewContent] = useState("");
   const [newCategory, setNewCategory] = useState<MemoryCategory>("user");
+  const [projects, setProjects] = useState<ProjectEntry[]>([]);
+  const [newProjectId, setNewProjectId] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [updatingMemoryId, setUpdatingMemoryId] = useState<string | null>(null);
 
@@ -56,6 +64,28 @@ function Memory() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadProjects = async () => {
+      try {
+        const loadedProjects = await projectManager.getAll();
+
+        if (!cancelled) {
+          setProjects(loadedProjects);
+        }
+      } catch (err) {
+        console.error("Failed to load projects:", err);
+      }
+    };
+
+    void loadProjects();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const refreshMemories = async () => {
     const results = await memoryManager.getAll();
     setMemories(results);
@@ -68,7 +98,13 @@ function Memory() {
     const matchesCategory =
       categoryFilter === "all" || memory.category === categoryFilter;
 
-    return matchesStatus && matchesCategory;
+    const matchesProject =
+      projectFilter === "all" ||
+      (projectFilter === "general"
+        ? !memory.projectId
+        : memory.projectId === projectFilter);
+
+    return matchesStatus && matchesCategory && matchesProject;
   });
 
   const pendingCount = memories.filter(
@@ -94,12 +130,14 @@ function Memory() {
         content: newContent.trim(),
         category: newCategory,
         source: "manual",
+        projectId: newProjectId || undefined,
       });
 
       await refreshMemories();
 
       setNewContent("");
       setNewCategory("user");
+      setNewProjectId("");
       setShowCreateForm(false);
     } catch (err) {
       console.error("Failed to create memory:", err);
@@ -305,6 +343,22 @@ function Memory() {
             <option value="learning">Learning</option>
           </select>
 
+          <label htmlFor="memory-project">Project (optional)</label>
+
+          <select
+            id="memory-project"
+            value={newProjectId}
+            onChange={(event) => setNewProjectId(event.target.value)}
+          >
+            <option value="">General memory (no project)</option>
+
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+
           <button
             type="button"
             onClick={handleCreateMemory}
@@ -344,6 +398,20 @@ function Memory() {
               <option value="conversation">Conversation</option>
               <option value="project">Project</option>
               <option value="learning">Learning</option>
+            </select>
+
+            <select
+              value={projectFilter}
+              onChange={(event) => setProjectFilter(event.target.value)}
+            >
+              <option value="all">All projects</option>
+              <option value="general">General memories</option>
+
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -410,6 +478,15 @@ function Memory() {
 
                       <small>
                         {memory.source} · {memory.status}
+                      </small>
+
+                      <small className="memory-project-label">
+                        Project:{" "}
+                        {memory.projectId
+                          ? (projects.find(
+                              (project) => project.id === memory.projectId,
+                            )?.name ?? "Project unavailable")
+                          : "General memory"}
                       </small>
 
                       <div className="memory-actions">

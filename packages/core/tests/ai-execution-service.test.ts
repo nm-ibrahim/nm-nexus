@@ -1,4 +1,3 @@
-
 import { describe, it, vi, expect } from "vitest";
 
 import { AIProviderHealthMonitor } from "../src/ai-providers/provider-health.js";
@@ -142,6 +141,74 @@ describe("AIExecutionService", () => {
 
     expect(sentRequest.messages.at(-1)?.content).toBe(
       "What dark themes do I prefer?",
+    );
+
+    generateSpy.mockRestore();
+  });
+
+  it("should include only memories belonging to the requested project", async () => {
+    const registry = new AIProviderRegistry();
+    const manager = new AIProviderManager(registry);
+    const router = new AIProviderRouter(registry);
+    const healthMonitor = new AIProviderHealthMonitor(registry);
+
+    const memoryManager = new MemoryManager(new InMemoryMemoryStore());
+
+    const projectMemory = await memoryManager.create({
+      content: "NM Nexus uses TypeScript, React, Rust and SQLite",
+      category: "project",
+      source: "manual",
+      projectId: "nm-nexus",
+    });
+
+    await memoryManager.approve(projectMemory.id);
+
+    const otherProjectMemory = await memoryManager.create({
+      content: "Other project uses Python and Django",
+      category: "project",
+      source: "manual",
+      projectId: "other-project",
+    });
+
+    await memoryManager.approve(otherProjectMemory.id);
+
+    const executionService = new AIExecutionService(
+      router,
+      manager,
+      healthMonitor,
+      memoryManager,
+    );
+
+    const provider = new MockAIProvider();
+    registry.register(provider);
+
+    await manager.initializeProvider("mock-provider", {
+      providerId: "mock-provider",
+    });
+
+    await manager.connectProvider("mock-provider");
+
+    const generateSpy = vi.spyOn(manager, "generateResponse");
+
+    await executionService.execute({
+      taskType: "coding",
+      projectId: "nm-nexus",
+      messages: [
+        {
+          role: "user",
+          content: "What technologies does this project use?",
+        },
+      ],
+    });
+
+    const sentRequest = generateSpy.mock.calls[0][1];
+
+    expect(sentRequest.messages[0].content).toContain(
+      "NM Nexus uses TypeScript, React, Rust and SQLite",
+    );
+
+    expect(sentRequest.messages[0].content).not.toContain(
+      "Other project uses Python and Django",
     );
 
     generateSpy.mockRestore();

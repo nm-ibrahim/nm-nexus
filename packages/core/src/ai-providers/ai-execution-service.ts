@@ -8,6 +8,7 @@ import { MemoryContextBuilder } from "../memory/memory-context-builder.js";
 
 export interface AIExecutionRequest {
   taskType: AITaskType;
+  projectId?: string;
   messages: AIRequest["messages"];
   requiredCapabilities?: string[];
   preferredProviderId?: string;
@@ -55,6 +56,7 @@ export class AIExecutionService {
       this.memoryManager && latestUserMessage
         ? await this.memoryManager.searchRelevantMemories(
             latestUserMessage.content,
+            request.projectId,
           )
         : [];
 

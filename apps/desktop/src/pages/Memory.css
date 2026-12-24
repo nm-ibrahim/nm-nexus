@@ -1,4 +1,3 @@
-
 .memory-page {
   width: 100%;
   max-width: 1200px;
@@ -33,7 +32,9 @@
   color: white;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
+  transition:
+    background 0.2s,
+    transform 0.2s;
 }
 
 .memory-page button:hover:not(:disabled) {
@@ -213,22 +214,23 @@
   }
 }
 
-
 .memory-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
+  max-width: 100%;
 }
 
 .memory-actions button {
-  background: #23865b;
-  padding: 9px 16px;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
 }
 
 .memory-actions button:hover:not(:disabled) {
   background: #2da873;
 }
-
 
 .memory-actions .memory-disable-button {
   background: #a66b32;
@@ -238,11 +240,28 @@
   background: #c4823d;
 }
 
-
 .memory-actions .memory-delete-button {
   background: #a83e4b;
 }
 
 .memory-actions .memory-delete-button:hover:not(:disabled) {
   background: #c94d5b;
+}
+
+@media (max-width: 480px) {
+  .memory-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .memory-actions button {
+    width: 100%;
+    padding: 9px 8px;
+  }
+}
+
+.memory-project-label {
+  display: block;
+  margin-top: 6px;
+  color: #b69af0 !important;
 }

@@ -341,15 +341,22 @@ function SystemMonitor() {
                   </div>
                 </div>
 
-                <h4>Individual cores</h4>
+                <details className="cpu-cores-details">
+                  <summary>
+                    Individual cores
+                    <span>{cpu.cores.length} cores</span>
+                  </summary>
 
-                {cpu.cores.map((core) => (
-                  <ProgressBar
-                    key={core.name}
-                    value={core.usage_percentage}
-                    label={core.name}
-                  />
-                ))}
+                  <div className="cpu-cores-list">
+                    {cpu.cores.map((core) => (
+                      <ProgressBar
+                        key={core.name}
+                        value={core.usage_percentage}
+                        label={core.name}
+                      />
+                    ))}
+                  </div>
+                </details>
               </>
             ) : (
               <p>Loading CPU information...</p>

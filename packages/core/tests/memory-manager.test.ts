@@ -445,4 +445,57 @@ describe("MemoryManager", () => {
 
     expect(results).toHaveLength(10);
   });
+
+  it("should retrieve only memories belonging to the requested project", async () => {
+    const projectA = await manager.create({
+      content: "NM Nexus uses TypeScript and React",
+      category: "project",
+      source: "project",
+      projectId: "project-a",
+    });
+
+    const projectB = await manager.create({
+      content: "NM Nexus uses Rust and SQLite",
+      category: "project",
+      source: "project",
+      projectId: "project-b",
+    });
+
+    await manager.approve(projectA.id);
+    await manager.approve(projectB.id);
+
+    const results = await manager.searchRelevantMemories(
+      "NM Nexus TypeScript React Rust SQLite",
+      "project-a",
+    );
+
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe(projectA.id);
+    expect(results[0].projectId).toBe("project-a");
+  });
+
+  it("should search all approved memories when no project ID is provided", async () => {
+    const projectA = await manager.create({
+      content: "NM Nexus uses TypeScript",
+      category: "project",
+      source: "project",
+      projectId: "project-a",
+    });
+
+    const projectB = await manager.create({
+      content: "NM Nexus uses Rust",
+      category: "project",
+      source: "project",
+      projectId: "project-b",
+    });
+
+    await manager.approve(projectA.id);
+    await manager.approve(projectB.id);
+
+    const results = await manager.searchRelevantMemories("NM Nexus");
+
+    expect(results).toHaveLength(2);
+    expect(results.map((memory) => memory.id)).toContain(projectA.id);
+    expect(results.map((memory) => memory.id)).toContain(projectB.id);
+  });
 });

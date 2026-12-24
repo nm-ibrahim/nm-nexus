@@ -1,4 +1,3 @@
-
 import {
   AIProviderManager,
   AIProviderRegistry,
@@ -58,9 +57,7 @@ class AIProviderService {
     return this.getProviders();
   }
 
-  async checkProviderHealth(
-    providerId: string,
-  ): Promise<ProviderHealth> {
+  async checkProviderHealth(providerId: string): Promise<ProviderHealth> {
     const adapter = this.manager.getProvider(providerId);
 
     if (!adapter) {
@@ -73,9 +70,11 @@ class AIProviderService {
   async generateResponse(
     providerId: string,
     request: AIRequest,
+    projectId?: string,
   ): Promise<AIResponse> {
     const result = await this.executionService.execute({
       taskType: "general",
+      projectId,
       messages: request.messages,
       preferredProviderId: providerId,
       preferredModelId: request.modelId,

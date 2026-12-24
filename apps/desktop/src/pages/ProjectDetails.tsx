@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import type { ProjectEntry, ProjectStatus } from "@nm-nexus/core";
+import type { ProjectEntry, ProjectStatus, MemoryEntry } from "@nm-nexus/core";
 
 import { projectManager } from "../services/projectService";
+import { memoryManager } from "../services/memoryService";
 
 function ProjectDetails() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
 
   const [project, setProject] = useState<ProjectEntry | null>(null);
+  const [memories, setMemories] = useState<MemoryEntry[]>([]);
+  const [memoriesLoading, setMemoriesLoading] = useState(true);
+  const [memoriesError, setMemoriesError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,6 +53,48 @@ function ProjectDetails() {
     }
 
     void loadProject();
+  }, [projectId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProjectMemories() {
+      if (!projectId) {
+        setMemoriesLoading(false);
+        return;
+      }
+
+      try {
+        setMemoriesLoading(true);
+        setMemoriesError(null);
+
+        const results = await memoryManager.getAll({
+          projectId,
+        });
+
+        if (!cancelled) {
+          setMemories(results);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setMemoriesError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load project memories.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setMemoriesLoading(false);
+        }
+      }
+    }
+
+    void loadProjectMemories();
+
+    return () => {
+      cancelled = true;
+    };
   }, [projectId]);
 
   function handleStartEditing() {
@@ -258,8 +304,34 @@ function ProjectDetails() {
           </>
         )}
       </section>
+
+      <section className="project-form-section">
+        <div className="project-form-heading">
+          <h2>Project Memories</h2>
+          <p>Memories associated with {project.name}.</p>
+        </div>
+
+        {memoriesLoading ? (
+          <p>Loading project memories...</p>
+        ) : memoriesError ? (
+          <p className="projects-error">{memoriesError}</p>
+        ) : memories.length === 0 ? (
+          <p>No memories are linked to this project yet.</p>
+        ) : (
+          <div className="project-details-content">
+            {memories.map((memory) => (
+              <article key={memory.id}>
+                <h3>{memory.category}</h3>
+                <p>{memory.content}</p>
+                <small>
+                  {memory.source} · {memory.status}
+                </small>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }
-
 export default ProjectDetails;
