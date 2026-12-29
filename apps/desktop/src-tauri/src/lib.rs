@@ -1,4 +1,5 @@
 mod database;
+mod project_scanner;
 use database::memory_database::MemoryDatabase;
 use std::path::PathBuf;
 use tauri::Manager;
@@ -308,6 +309,15 @@ fn delete_project(id: String, database: State<'_, MemoryDatabase>) -> Result<boo
     database.delete_project(&id)
 }
 
+#[tauri::command]
+fn scan_project_directory(
+    path: String,
+) -> Result<project_scanner::scanner::ScanResult, String> {
+    let root = PathBuf::from(path);
+
+    project_scanner::scanner::scan_project(&root)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder
@@ -351,7 +361,8 @@ pub fn run() {
                 save_project,
                 get_project,
                 get_all_projects,
-                delete_project
+                delete_project,
+                scan_project_directory
             ]
         )
         .run(tauri::generate_context!())

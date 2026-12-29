@@ -5,6 +5,10 @@ import type { ProjectEntry, ProjectStatus, MemoryEntry } from "@nm-nexus/core";
 
 import { projectManager } from "../services/projectService";
 import { memoryManager } from "../services/memoryService";
+import { TauriProjectScanner } from "../services/tauriProjectScanner";
+import type { ScanResult } from "../services/tauriProjectScanner";
+
+const projectScanner = new TauriProjectScanner();
 
 function ProjectDetails() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -14,6 +18,9 @@ function ProjectDetails() {
   const [memories, setMemories] = useState<MemoryEntry[]>([]);
   const [memoriesLoading, setMemoriesLoading] = useState(true);
   const [memoriesError, setMemoriesError] = useState<string | null>(null);
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [scanLoading, setScanLoading] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -141,6 +148,27 @@ function ProjectDetails() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleScanProject() {
+    if (!project?.rootDirectory) {
+      setScanError("This project does not have a root directory.");
+      return;
+    }
+
+    setScanLoading(true);
+    setScanError(null);
+
+    try {
+      const result = await projectScanner.scanProject(project.rootDirectory);
+      setScanResult(result);
+    } catch (error) {
+      setScanError(
+        error instanceof Error ? error.message : "Failed to scan project.",
+      );
+    } finally {
+      setScanLoading(false);
     }
   }
 
@@ -302,6 +330,76 @@ function ProjectDetails() {
               </button>
             </div>
           </>
+        )}
+      </section>
+
+      <section className="project-form-section">
+        <div className="project-form-heading">
+          <h2>Project Scanner</h2>
+          <p>Discover files and understand the structure of this project.</p>
+        </div>
+
+        <div className="project-scanner-controls">
+          <button
+            type="button"
+            className="project-create-button"
+            onClick={handleScanProject}
+            disabled={!project?.rootDirectory?.trim() || scanLoading}
+          >
+            {scanLoading ? "Scanning..." : "Scan Project"}
+          </button>
+
+          {!project?.rootDirectory?.trim() && (
+            <p className="projects-error" role="alert">
+              No root directory is configured. Edit this project and add its
+              directory first.
+            </p>
+          )}
+        </div>
+
+        {scanError && (
+          <p className="projects-error" role="alert">
+            {scanError}
+          </p>
+        )}
+
+        {scanResult && (
+          <div className="project-scan-results">
+            <h3>Scan Results</h3>
+            <p>Total files discovered: {scanResult.total_files}</p>
+            <p>
+              Total size: {(scanResult.total_size / (1024 * 1024)).toFixed(2)}{" "}
+              MB
+            </p>
+
+            <div className="project-file-types">
+              <h4>File Types</h4>
+
+              <div className="project-file-types-list">
+                {Object.entries(scanResult.file_types)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([extension, count]) => (
+                    <div className="project-file-type" key={extension}>
+                      <span>{extension}</span>
+                      <strong>{count} files</strong>
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            {scanResult.files.length === 0 ? (
+              <p>No eligible files were discovered in this project.</p>
+            ) : (
+              <div className="project-scan-file-list">
+                {scanResult.files.map((file) => (
+                  <div className="project-scan-file" key={file.path}>
+                    <span>{file.path}</span>
+                    <span>{(file.size / 1024).toFixed(1)} KB</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
       </section>
 
