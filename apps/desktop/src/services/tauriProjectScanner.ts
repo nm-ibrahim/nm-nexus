@@ -21,4 +21,11 @@ export class TauriProjectScanner {
       path: directoryPath,
     });
   }
+
+  async readFile(rootPath: string, relativePath: string): Promise<string> {
+    return invoke<string>("read_project_file", {
+      rootPath,
+      relativePath,
+    });
+  }
 }

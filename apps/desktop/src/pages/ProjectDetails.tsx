@@ -5,6 +5,10 @@ import type { ProjectEntry, ProjectStatus, MemoryEntry } from "@nm-nexus/core";
 
 import { projectManager } from "../services/projectService";
 import { memoryManager } from "../services/memoryService";
+import {
+  knowledgeIndexer,
+  knowledgeManager,
+} from "../services/knowledgeService";
 import { TauriProjectScanner } from "../services/tauriProjectScanner";
 import type { ScanResult } from "../services/tauriProjectScanner";
 
@@ -21,6 +25,17 @@ function ProjectDetails() {
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [scanLoading, setScanLoading] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [knowledgeDocuments, setKnowledgeDocuments] = useState<
+    Awaited<ReturnType<typeof knowledgeManager.getDocumentsByProject>>
+  >([]);
+  const [knowledgeLoading, setKnowledgeLoading] = useState(true);
+  const [indexing, setIndexing] = useState(false);
+  const [indexingProgress, setIndexingProgress] = useState({
+    completed: 0,
+    total: 0,
+  });
+  const [knowledgeError, setKnowledgeError] = useState<string | null>(null);
+  const [indexingMessage, setIndexingMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,6 +119,47 @@ function ProjectDetails() {
     };
   }, [projectId]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProjectKnowledge() {
+      if (!projectId) {
+        setKnowledgeLoading(false);
+        return;
+      }
+
+      try {
+        setKnowledgeLoading(true);
+        setKnowledgeError(null);
+
+        const documents =
+          await knowledgeManager.getDocumentsByProject(projectId);
+
+        if (!cancelled) {
+          setKnowledgeDocuments(documents);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setKnowledgeError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load project Knowledge.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setKnowledgeLoading(false);
+        }
+      }
+    }
+
+    void loadProjectKnowledge();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId]);
+
   function handleStartEditing() {
     if (!project) return;
 
@@ -169,6 +225,73 @@ function ProjectDetails() {
       );
     } finally {
       setScanLoading(false);
+    }
+  }
+
+  async function handleIndexProject() {
+    if (!project || !scanResult || !project.rootDirectory?.trim()) {
+      setKnowledgeError(
+        "A project root directory and scan results are required before indexing.",
+      );
+      return;
+    }
+
+    // Store the validated directory for use inside the async loop.
+    const rootDirectory = project.rootDirectory;
+
+    setIndexing(true);
+    setKnowledgeError(null);
+    setIndexingMessage(null);
+
+    const files = scanResult.files;
+
+    setIndexingProgress({
+      completed: 0,
+      total: files.length,
+    });
+
+    let completed = 0;
+    let failed = 0;
+
+    for (const file of files) {
+      try {
+        const content = await projectScanner.readFile(rootDirectory, file.path);
+
+        await knowledgeIndexer.indexFile({
+          projectId: project.id,
+          filePath: file.path,
+          content,
+        });
+      } catch (err) {
+        failed += 1;
+        console.error(`Failed to index ${file.path}:`, err);
+      } finally {
+        completed += 1;
+        setIndexingProgress({
+          completed,
+          total: files.length,
+        });
+      }
+    }
+
+    try {
+      const documents = await knowledgeManager.getDocumentsByProject(
+        project.id,
+      );
+
+      setKnowledgeDocuments(documents);
+
+      setIndexingMessage(
+        `Indexing finished. ${completed - failed} successful, ${failed} failed.`,
+      );
+    } catch (err) {
+      setKnowledgeError(
+        err instanceof Error
+          ? err.message
+          : "Failed to refresh Knowledge documents.",
+      );
+    } finally {
+      setIndexing(false);
     }
   }
 
@@ -399,6 +522,77 @@ function ProjectDetails() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+      </section>
+
+      <section className="project-form-section">
+        <div className="project-form-heading">
+          <h2>Project Knowledge</h2>
+          <p>
+            Index project files and store their contents for future AI
+            retrieval.
+          </p>
+        </div>
+
+        <div className="project-scanner-controls">
+          <button
+            type="button"
+            className="project-create-button"
+            onClick={handleIndexProject}
+            disabled={!scanResult || scanResult.files.length === 0 || indexing}
+          >
+            {indexing ? "Indexing..." : "Index Project Files"}
+          </button>
+
+          {!scanResult && (
+            <p>Scan the project first to discover eligible files.</p>
+          )}
+        </div>
+
+        {indexing && (
+          <div>
+            <p>
+              Indexing progress: {indexingProgress.completed} /{" "}
+              {indexingProgress.total} files
+            </p>
+
+            <progress
+              value={indexingProgress.completed}
+              max={indexingProgress.total || 1}
+            />
+          </div>
+        )}
+
+        {knowledgeError && (
+          <p className="projects-error" role="alert">
+            {knowledgeError}
+          </p>
+        )}
+
+        {indexingMessage && <p role="status">{indexingMessage}</p>}
+
+        <div className="project-form-heading">
+          <h3>Indexed Documents</h3>
+          <p>{knowledgeDocuments.length} documents stored for this project.</p>
+        </div>
+
+        {knowledgeLoading ? (
+          <p>Loading Knowledge documents...</p>
+        ) : knowledgeDocuments.length === 0 ? (
+          <p>No project documents have been indexed yet.</p>
+        ) : (
+          <div className="project-details-content">
+            {knowledgeDocuments.map((document) => (
+              <article key={document.id}>
+                <h3>{document.fileName}</h3>
+                <p>{document.filePath}</p>
+                <small>
+                  {document.fileType} · Indexed{" "}
+                  {new Date(document.indexedAt).toLocaleString()}
+                </small>
+              </article>
+            ))}
           </div>
         )}
       </section>

@@ -310,12 +310,81 @@ fn delete_project(id: String, database: State<'_, MemoryDatabase>) -> Result<boo
 }
 
 #[tauri::command]
-fn scan_project_directory(
-    path: String,
-) -> Result<project_scanner::scanner::ScanResult, String> {
+fn save_knowledge_document(
+    document: database::knowledge_database::KnowledgeDocumentRecord,
+    database: State<'_, MemoryDatabase>
+) -> Result<(), String> {
+    database.save_knowledge_document(&document)
+}
+
+#[tauri::command]
+fn get_knowledge_document(
+    id: String,
+    database: State<'_, MemoryDatabase>
+) -> Result<Option<database::knowledge_database::KnowledgeDocumentRecord>, String> {
+    database.get_knowledge_document(&id)
+}
+
+#[tauri::command]
+fn get_knowledge_documents_by_project(
+    project_id: String,
+    database: State<'_, MemoryDatabase>
+) -> Result<Vec<database::knowledge_database::KnowledgeDocumentRecord>, String> {
+    database.get_knowledge_documents_by_project(&project_id)
+}
+
+#[tauri::command]
+fn delete_knowledge_document(
+    id: String,
+    database: State<'_, MemoryDatabase>
+) -> Result<bool, String> {
+    database.delete_knowledge_document(&id)
+}
+
+#[tauri::command]
+fn delete_knowledge_by_project(
+    project_id: String,
+    database: State<'_, MemoryDatabase>
+) -> Result<(), String> {
+    database.delete_knowledge_by_project(&project_id)
+}
+
+#[tauri::command]
+fn save_knowledge_chunks(
+    chunks: Vec<database::knowledge_database::KnowledgeChunkRecord>,
+    database: State<'_, MemoryDatabase>
+) -> Result<(), String> {
+    database.save_knowledge_chunks(&chunks)
+}
+
+#[tauri::command]
+fn get_knowledge_chunks_by_document(
+    document_id: String,
+    database: State<'_, MemoryDatabase>
+) -> Result<Vec<database::knowledge_database::KnowledgeChunkRecord>, String> {
+    database.get_knowledge_chunks_by_document(&document_id)
+}
+
+#[tauri::command]
+fn get_knowledge_chunks_by_project(
+    project_id: String,
+    database: State<'_, MemoryDatabase>
+) -> Result<Vec<database::knowledge_database::KnowledgeChunkRecord>, String> {
+    database.get_knowledge_chunks_by_project(&project_id)
+}
+
+#[tauri::command]
+fn scan_project_directory(path: String) -> Result<project_scanner::scanner::ScanResult, String> {
     let root = PathBuf::from(path);
 
     project_scanner::scanner::scan_project(&root)
+}
+
+#[tauri::command]
+fn read_project_file(root_path: String, relative_path: String) -> Result<String, String> {
+    let root = PathBuf::from(root_path);
+
+    project_scanner::reader::read_project_file(&root, &relative_path)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -362,7 +431,18 @@ pub fn run() {
                 get_project,
                 get_all_projects,
                 delete_project,
-                scan_project_directory
+                scan_project_directory,
+                read_project_file,
+                save_knowledge_document,
+                get_knowledge_document,
+                get_knowledge_documents_by_project,
+                delete_knowledge_document,
+                delete_knowledge_document,
+                delete_knowledge_by_project,
+                save_knowledge_chunks,
+                save_knowledge_chunks,
+                get_knowledge_chunks_by_document,
+                get_knowledge_chunks_by_project
             ]
         )
         .run(tauri::generate_context!())

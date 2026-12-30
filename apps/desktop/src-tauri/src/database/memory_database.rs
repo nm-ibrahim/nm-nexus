@@ -54,11 +54,78 @@ impl MemoryDatabase {
 
         crate::database::project_database::delete_project(&connection, id)
     }
+
+    pub fn save_knowledge_document(
+        &self,
+        document: &crate::database::knowledge_database::KnowledgeDocumentRecord
+    ) -> Result<(), String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::knowledge_database::save_document(&connection, document)
+    }
+
+    pub fn get_knowledge_document(
+        &self,
+        id: &str
+    ) -> Result<Option<crate::database::knowledge_database::KnowledgeDocumentRecord>, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::knowledge_database::get_document_by_id(&connection, id)
+    }
+
+    pub fn get_knowledge_documents_by_project(
+        &self,
+        project_id: &str
+    ) -> Result<Vec<crate::database::knowledge_database::KnowledgeDocumentRecord>, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::knowledge_database::get_documents_by_project(&connection, project_id)
+    }
+
+    pub fn delete_knowledge_document(&self, id: &str) -> Result<bool, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::knowledge_database::delete_document(&connection, id)
+    }
+
+    pub fn delete_knowledge_by_project(&self, project_id: &str) -> Result<(), String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::knowledge_database::delete_by_project(&connection, project_id)
+    }
+    pub fn save_knowledge_chunks(
+        &self,
+        chunks: &[crate::database::knowledge_database::KnowledgeChunkRecord]
+    ) -> Result<(), String> {
+        let mut connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::knowledge_database::save_chunks(&mut connection, chunks)
+    }
+
+    pub fn get_knowledge_chunks_by_document(
+        &self,
+        document_id: &str
+    ) -> Result<Vec<crate::database::knowledge_database::KnowledgeChunkRecord>, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::knowledge_database::get_chunks_by_document(&connection, document_id)
+    }
+
+    pub fn get_knowledge_chunks_by_project(
+        &self,
+        project_id: &str
+    ) -> Result<Vec<crate::database::knowledge_database::KnowledgeChunkRecord>, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::knowledge_database::get_chunks_by_project(&connection, project_id)
+    }
 }
 
 impl MemoryDatabase {
     pub fn new(path: &Path) -> Result<Self, rusqlite::Error> {
         let connection = Connection::open(path)?;
+
+        connection.execute_batch("PRAGMA foreign_keys = ON;")?;
 
         connection.execute_batch(
             "
@@ -93,6 +160,8 @@ impl MemoryDatabase {
         )?;
 
         crate::database::project_database::initialize_project_table(&connection)?;
+
+        crate::database::knowledge_database::initialize_knowledge_tables(&connection)?;
 
         Ok(Self {
             connection: Mutex::new(connection),
@@ -239,5 +308,23 @@ impl MemoryDatabase {
             .map_err(|error| error.to_string())?;
 
         Ok(affected > 0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn foreign_keys_are_enabled() {
+        let database = MemoryDatabase::new(Path::new(":memory:")).unwrap();
+
+        let connection = database.connection.lock().unwrap();
+
+        let enabled: i32 = connection
+            .query_row("PRAGMA foreign_keys;", [], |row| row.get(0))
+            .unwrap();
+
+        assert_eq!(enabled, 1);
     }
 }

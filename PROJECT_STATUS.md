@@ -140,14 +140,36 @@ AI Provider Manager:
 
 ## 5. Latest Verified Results
 
-**Latest complete verification — December 24, 2026**
+**Latest complete verification — December 30, 2026**
 
-- Core TypeScript build: passed.
-- Complete automated test suite: 19 test files passed.
-- Total automated tests: 244 passed.
+- Complete automated test suite: 22 test files passed.
+- Total automated tests: 261 passed.
 - Desktop TypeScript build: passed.
-- Vite production build: passed.
+- Rust backend tests: passed.
 - Tauri desktop application: successfully launched and tested.
+- Project Knowledge indexing: 143 documents successfully indexed.
+- Failed files: 0.
+- Persistent storage: verified after closing and reopening Project Details.
+
+**Project Knowledge integration:**
+- Persistent knowledge document storage using SQLite.
+- Persistent knowledge chunk storage using SQLite.
+- Project-specific knowledge organization.
+- Project directory scanning with safety limits.
+- Binary and unsupported files excluded from indexing.
+- Text file reading and content indexing.
+- Knowledge indexing progress and result reporting.
+- Content hashing and duplicate detection.
+
+**Verification commands:**
+
+`npm test`
+
+`npm run build --workspace=@nm-nexus/desktop`
+
+`cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml`
+
+Result: All commands completed successfully.
 
 **System Monitor integration:**
 - Native hardware monitoring integrated with the desktop application.
@@ -175,32 +197,42 @@ Result: All commands completed successfully.
 
 ### Latest Completed Milestone
 
-**System Monitor — Native Hardware Monitoring Integration**
+**Persistent Project Knowledge — SQLite Integration and File Indexing**
 
-Completed and verified on December 24, 2026.
+Completed and verified on December 30, 2026.
 
 Implemented:
-- System monitoring interface and responsive dashboard layout.
-- Native system information integration through Tauri and Rust.
-- Live hardware performance monitoring.
-- CPU, memory, storage, battery, and network monitoring.
-- Historical performance visualization.
-- Device information display.
-- Automatic refresh and manual refresh functionality.
+- Knowledge management interfaces and core services.
+- Knowledge document and chunk data structures.
+- Knowledge indexing with content hashing.
+- Text chunk creation with overlapping segments.
+- SQLite persistence for knowledge documents and chunks.
+- Tauri commands for knowledge database operations.
+- Project-specific knowledge storage.
+- Safe project directory scanning with depth and file-count limits.
+- Binary and unsupported file filtering.
+- Text file reading and content indexing.
+- Project Details indexing interface and progress reporting.
+- Persistent knowledge records verified after reopening Project Details.
 
 **Latest verification:**
-- 19 test files passed.
-- 244 automated tests passed.
-- Core TypeScript build passed.
+- 22 test files passed.
+- 261 automated tests passed.
 - Desktop TypeScript build passed.
-- Vite production build passed.
+- Rust backend tests passed.
 - Live Tauri application testing successful.
+- 143 documents indexed successfully.
+- 0 indexing failures.
+- Persistence verified after reopening Project Details.
 
 ### Current Project Status
 
-The core service architecture, AI provider foundation, project and memory functionality, desktop application, and native system monitoring are progressing as implemented project components.
+The core service architecture, AI provider foundation, project and memory functionality, desktop application, native system monitoring, and persistent Project Knowledge foundation are implemented and progressing.
+
+Project Knowledge now supports scanning project directories, reading supported text files, indexing their contents, and storing documents and chunks persistently in SQLite.
 
 The following remain planned or subject to further implementation and verification:
+- Project Knowledge retrieval and AI context integration.
 - Real cloud AI provider integrations.
 - Real local AI model integrations.
 - Secure credential storage integration.
@@ -211,25 +243,22 @@ The following remain planned or subject to further implementation and verificati
 
 ### Next Development Objective
 
-Continue expanding NM Nexus as an independent, modular AI ecosystem.
+Continue expanding NM Nexus's project intelligence and development continuity capabilities.
 
-Select the next implementation milestone based on the current project architecture and remaining requirements. Preserve existing functionality and verify each milestone before marking it complete.
+**Step 43 — Project Knowledge Retrieval and AI Context Integration**
 
-**Step 32 — Mock AI Provider Adapter**
-
-Build a mock provider adapter to exercise the unified provider interface.
+Build on the persistent Project Knowledge foundation so NM Nexus can retrieve relevant indexed project information and provide it as context to AI execution.
 
 Initial objectives:
 
-1. Implement a mock provider adapter.
-2. Initialize and configure the adapter.
-3. Connect and disconnect the provider.
-4. Implement mock health checks.
-5. Generate predictable test AI responses.
-6. Integrate the adapter with the existing Provider Registry and Provider Manager.
-7. Write automated tests for the complete adapter lifecycle.
+1. Retrieve relevant knowledge chunks by project.
+2. Implement relevance-based knowledge retrieval.
+3. Connect project knowledge retrieval to the AI execution service.
+4. Keep project knowledge separate between projects.
+5. Respect existing memory and project context boundaries.
+6. Add automated tests for retrieval and AI context integration.
 
-After verification, proceed toward the first real AI provider integration.
+Preserve existing functionality and verify each implementation milestone before marking it complete.
 
 ## 7. Development Rules
 

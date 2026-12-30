@@ -76,3 +76,10 @@ export * from "./projects/project-types.js";
 export * from "./projects/project-store.js";
 export * from "./projects/in-memory-project-store.js";
 export * from "./projects/project-manager.js";
+
+// Knowledge System
+export * from "./knowledge/knowledge-types.js";
+export * from "./knowledge/knowledge-store.js";
+export * from "./knowledge/in-memory-knowledge-store.js";
+export * from "./knowledge/knowledge-manager.js";
+export * from "./knowledge/knowledge-indexer.js";

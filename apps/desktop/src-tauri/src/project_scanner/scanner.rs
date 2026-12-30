@@ -152,6 +152,46 @@ fn should_skip_file(name: &str, size: u64) -> bool {
         return true;
     }
 
+    let binary_extensions = [
+        "png",
+        "jpg",
+        "jpeg",
+        "gif",
+        "webp",
+        "ico",
+        "icns",
+        "bmp",
+        "mp3",
+        "mp4",
+        "wav",
+        "ogg",
+        "avi",
+        "mov",
+        "pdf",
+        "zip",
+        "rar",
+        "7z",
+        "gz",
+        "exe",
+        "dll",
+        "so",
+        "dylib",
+        "woff",
+        "woff2",
+        "ttf",
+        "otf",
+    ];
+
+    let extension = Path::new(name)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+
+    if binary_extensions.contains(&extension.as_str()) {
+        return true;
+    }
+
     // Skip files larger than 2 MB.
     size > 2 * 1024 * 1024
 }
@@ -267,6 +307,22 @@ mod tests {
                     file.path.matches(std::path::MAIN_SEPARATOR).count() <= MAX_SCAN_DEPTH
                 })
         );
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn skips_binary_files() {
+        let root = create_test_directory();
+
+        fs::write(root.join("main.rs"), "fn main() {}").unwrap();
+        fs::write(root.join("logo.png"), [137, 80, 78, 71]).unwrap();
+        fs::write(root.join("icon.ico"), [0, 0, 1, 0]).unwrap();
+
+        let result = scan_project(&root).unwrap();
+
+        assert_eq!(result.total_files, 1);
+        assert_eq!(result.files[0].name, "main.rs");
 
         fs::remove_dir_all(root).unwrap();
     }
