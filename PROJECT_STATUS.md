@@ -689,3 +689,56 @@ Verification:
 - 19 test files passed.
 - 241 tests passed.
 - Desktop production build successful.
+## Step 42 — Persistent Project Knowledge Indexing
+
+**Status: COMPLETED**
+
+Implemented:
+- Introduced the project knowledge data model with documents and chunks.
+- Added the KnowledgeStore interface and in-memory implementation.
+- Implemented KnowledgeManager for managing indexed project knowledge.
+- Added KnowledgeIndexer with file hashing and text chunking.
+- Implemented configurable chunk size and overlap.
+- Added persistent SQLite storage for knowledge documents and chunks.
+- Integrated knowledge database operations with the Tauri backend.
+- Added project directory scanning and file indexing integration.
+- Added scanner safety limits and filtering for sensitive, generated, oversized, and binary files.
+- Associated indexed documents and chunks with their respective projects.
+
+Verification:
+- Knowledge indexing and persistence tests passed.
+- Rust database and project scanner tests passed.
+- Core TypeScript build successful.
+- Desktop production build successful.
+- Project indexing manually verified.
+
+## Step 43 — Project Knowledge Retrieval and AI Context Integration
+
+**Status: COMPLETED**
+
+Implemented:
+- Introduced KnowledgeRetriever for keyword-based project knowledge retrieval.
+- Added stopword filtering to improve search relevance.
+- Implemented relevance scoring and result limits.
+- Ensured retrieval is scoped to the selected project.
+- Introduced KnowledgeContextBuilder to prepare retrieved knowledge for AI requests.
+- Added configurable context-size limits, with a default of 6,000 characters.
+- Preserved knowledge chunk identifiers in generated context.
+- Added truncation and context metadata.
+- Integrated project knowledge retrieval into AIExecutionService.
+- Kept memory context and project knowledge context as separate system messages.
+- Integrated KnowledgeManager into the desktop AI provider service.
+- Connected the selected project ID from the AI Providers interface to the execution pipeline.
+- Added integration tests for project knowledge retrieval, project isolation, missing project IDs, and combined memory and knowledge context.
+- Verified live retrieval of indexed NM Nexus project information.
+
+Verification:
+- 24 test files passed.
+- 275 tests passed.
+- Core TypeScript build successful.
+- Desktop production build successful.
+- 28 Rust tests passed.
+- Live project knowledge retrieval manually verified.
+- Temporary diagnostic logging removed.
+
+**Result:** NM Nexus can now retrieve relevant indexed project information and include it alongside approved memory in AI execution requests.

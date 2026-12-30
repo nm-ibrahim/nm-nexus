@@ -15,6 +15,7 @@ import type {
 } from "@nm-nexus/core";
 
 import { memoryManager } from "./memoryService";
+import { knowledgeManager } from "./knowledgeService";
 
 class AIProviderService {
   private registry = new AIProviderRegistry();
@@ -27,6 +28,7 @@ class AIProviderService {
     this.manager,
     this.healthMonitor,
     memoryManager,
+    knowledgeManager,
   );
 
   constructor() {

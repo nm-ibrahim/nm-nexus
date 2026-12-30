@@ -83,3 +83,5 @@ export * from "./knowledge/knowledge-store.js";
 export * from "./knowledge/in-memory-knowledge-store.js";
 export * from "./knowledge/knowledge-manager.js";
 export * from "./knowledge/knowledge-indexer.js";
+export * from "./knowledge/knowledge-retriever.js";
+export * from "./knowledge/knowledge-context-builder.js";

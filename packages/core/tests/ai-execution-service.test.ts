@@ -7,6 +7,31 @@ import { AIProviderRouter } from "../src/ai-providers/provider-router.js";
 import { AIExecutionService } from "../src/ai-providers/ai-execution-service.js";
 import { MockAIProvider } from "../src/ai-providers/mock-provider.js";
 import { MemoryManager, InMemoryMemoryStore } from "../src/index.js";
+import { KnowledgeManager } from "../src/knowledge/knowledge-manager.js";
+
+import { InMemoryKnowledgeStore } from "../src/knowledge/in-memory-knowledge-store.js";
+async function addKnowledgeChunk(
+  knowledgeManager: KnowledgeManager,
+  projectId: string,
+  content: string,
+) {
+  const document = await knowledgeManager.saveDocument({
+    projectId,
+    filePath: `/projects/${projectId}/README.md`,
+    fileName: "README.md",
+    fileType: "md",
+    contentHash: `hash-${projectId}`,
+  });
+
+  await knowledgeManager.saveChunks([
+    {
+      documentId: document.id,
+      projectId,
+      content,
+      chunkIndex: 0,
+    },
+  ]);
+}
 
 describe("AIExecutionService", () => {
   it("routes a request and returns the AI response", async () => {
@@ -209,6 +234,250 @@ describe("AIExecutionService", () => {
 
     expect(sentRequest.messages[0].content).not.toContain(
       "Other project uses Python and Django",
+    );
+
+    generateSpy.mockRestore();
+  });
+
+  it("should include relevant project knowledge in the AI request", async () => {
+    const registry = new AIProviderRegistry();
+    const manager = new AIProviderManager(registry);
+    const router = new AIProviderRouter(registry);
+    const healthMonitor = new AIProviderHealthMonitor(registry);
+
+    const knowledgeManager = new KnowledgeManager(new InMemoryKnowledgeStore());
+
+    await addKnowledgeChunk(
+      knowledgeManager,
+      "nm-nexus",
+      "NM Nexus uses Tauri, React, TypeScript and Rust.",
+    );
+
+    const executionService = new AIExecutionService(
+      router,
+      manager,
+      healthMonitor,
+      undefined,
+      knowledgeManager,
+    );
+
+    const provider = new MockAIProvider();
+    registry.register(provider);
+
+    await manager.initializeProvider("mock-provider", {
+      providerId: "mock-provider",
+    });
+
+    await manager.connectProvider("mock-provider");
+
+    const generateSpy = vi.spyOn(manager, "generateResponse");
+
+    await executionService.execute({
+      taskType: "coding",
+      projectId: "nm-nexus",
+      messages: [
+        {
+          role: "user",
+          content: "What technologies does NM Nexus use?",
+        },
+      ],
+    });
+
+    const sentRequest = generateSpy.mock.calls[0][1];
+
+    expect(sentRequest.messages[0].role).toBe("system");
+    expect(sentRequest.messages[0].content).toContain(
+      "NM Nexus uses Tauri, React, TypeScript and Rust.",
+    );
+
+    generateSpy.mockRestore();
+  });
+
+  it("should isolate knowledge belonging to different projects", async () => {
+    const registry = new AIProviderRegistry();
+    const manager = new AIProviderManager(registry);
+    const router = new AIProviderRouter(registry);
+    const healthMonitor = new AIProviderHealthMonitor(registry);
+
+    const knowledgeManager = new KnowledgeManager(new InMemoryKnowledgeStore());
+
+    await addKnowledgeChunk(
+      knowledgeManager,
+      "nm-nexus",
+      "NM Nexus uses React and Rust.",
+    );
+
+    await addKnowledgeChunk(
+      knowledgeManager,
+      "other-project",
+      "Other project uses Python and Django.",
+    );
+
+    const executionService = new AIExecutionService(
+      router,
+      manager,
+      healthMonitor,
+      undefined,
+      knowledgeManager,
+    );
+
+    const provider = new MockAIProvider();
+    registry.register(provider);
+
+    await manager.initializeProvider("mock-provider", {
+      providerId: "mock-provider",
+    });
+
+    await manager.connectProvider("mock-provider");
+
+    const generateSpy = vi.spyOn(manager, "generateResponse");
+
+    await executionService.execute({
+      taskType: "coding",
+      projectId: "nm-nexus",
+      messages: [
+        {
+          role: "user",
+          content: "What technologies does this project use?",
+        },
+      ],
+    });
+
+    const sentRequest = generateSpy.mock.calls[0][1];
+
+    const systemContext = sentRequest.messages
+      .filter((message) => message.role === "system")
+      .map((message) => message.content)
+      .join("\n");
+
+    expect(systemContext).toContain("NM Nexus uses React and Rust.");
+    expect(systemContext).not.toContain(
+      "Other project uses Python and Django.",
+    );
+
+    generateSpy.mockRestore();
+  });
+
+  it("should not include project knowledge when projectId is missing", async () => {
+    const registry = new AIProviderRegistry();
+    const manager = new AIProviderManager(registry);
+    const router = new AIProviderRouter(registry);
+    const healthMonitor = new AIProviderHealthMonitor(registry);
+
+    const knowledgeManager = new KnowledgeManager(new InMemoryKnowledgeStore());
+
+    await addKnowledgeChunk(
+      knowledgeManager,
+      "nm-nexus",
+      "NM Nexus uses Tauri and React.",
+    );
+
+    const executionService = new AIExecutionService(
+      router,
+      manager,
+      healthMonitor,
+      undefined,
+      knowledgeManager,
+    );
+
+    const provider = new MockAIProvider();
+    registry.register(provider);
+
+    await manager.initializeProvider("mock-provider", {
+      providerId: "mock-provider",
+    });
+
+    await manager.connectProvider("mock-provider");
+
+    const generateSpy = vi.spyOn(manager, "generateResponse");
+
+    await executionService.execute({
+      taskType: "general",
+      messages: [
+        {
+          role: "user",
+          content: "Tell me about this project.",
+        },
+      ],
+    });
+
+    const sentRequest = generateSpy.mock.calls[0][1];
+
+    const systemContext = sentRequest.messages
+      .filter((message) => message.role === "system")
+      .map((message) => message.content)
+      .join("\n");
+
+    expect(systemContext).not.toContain("NM Nexus uses Tauri and React.");
+
+    generateSpy.mockRestore();
+  });
+
+  it("should include both memory and project knowledge in the AI context", async () => {
+    const registry = new AIProviderRegistry();
+    const manager = new AIProviderManager(registry);
+    const router = new AIProviderRouter(registry);
+    const healthMonitor = new AIProviderHealthMonitor(registry);
+
+    const memoryManager = new MemoryManager(new InMemoryMemoryStore());
+
+    const memory = await memoryManager.create({
+      content: "NM Nexus is a personal AI desktop workspace.",
+      category: "project",
+      source: "manual",
+      projectId: "nm-nexus",
+    });
+
+    await memoryManager.approve(memory.id);
+
+    const knowledgeManager = new KnowledgeManager(new InMemoryKnowledgeStore());
+
+    await addKnowledgeChunk(
+      knowledgeManager,
+      "nm-nexus",
+      "The NM Nexus desktop application uses Tauri and React.",
+    );
+
+    const executionService = new AIExecutionService(
+      router,
+      manager,
+      healthMonitor,
+      memoryManager,
+      knowledgeManager,
+    );
+
+    const provider = new MockAIProvider();
+    registry.register(provider);
+
+    await manager.initializeProvider("mock-provider", {
+      providerId: "mock-provider",
+    });
+
+    await manager.connectProvider("mock-provider");
+
+    const generateSpy = vi.spyOn(manager, "generateResponse");
+
+    await executionService.execute({
+      taskType: "coding",
+      projectId: "nm-nexus",
+      messages: [
+        {
+          role: "user",
+          content: "How does the NM Nexus desktop application work?",
+        },
+      ],
+    });
+
+    const sentRequest = generateSpy.mock.calls[0][1];
+
+    expect(sentRequest.messages[0].role).toBe("system");
+    expect(sentRequest.messages[0].content).toContain(
+      "NM Nexus is a personal AI desktop workspace.",
+    );
+
+    expect(sentRequest.messages[1].role).toBe("system");
+    expect(sentRequest.messages[1].content).toContain(
+      "The NM Nexus desktop application uses Tauri and React.",
     );
 
     generateSpy.mockRestore();

@@ -3,8 +3,13 @@ import { AIProviderRouter } from "./provider-router.js";
 import { AIProviderHealthMonitor } from "./provider-health.js";
 import type { AIRequest, AIResponse } from "./types.js";
 import type { AITaskType, ProviderRoutingCriteria } from "./provider-router.js";
+
 import type { MemoryManager } from "../memory/memory-manager.js";
 import { MemoryContextBuilder } from "../memory/memory-context-builder.js";
+
+import type { KnowledgeManager } from "../knowledge/knowledge-manager.js";
+import { KnowledgeRetriever } from "../knowledge/knowledge-retriever.js";
+import { KnowledgeContextBuilder } from "../knowledge/knowledge-context-builder.js";
 
 export interface AIExecutionRequest {
   taskType: AITaskType;
@@ -27,12 +32,20 @@ export interface AIExecutionResult {
 
 export class AIExecutionService {
   private readonly memoryContextBuilder = new MemoryContextBuilder();
+  private readonly knowledgeContextBuilder = new KnowledgeContextBuilder();
+  private readonly knowledgeRetriever?: KnowledgeRetriever;
+
   constructor(
     private readonly router: AIProviderRouter,
     private readonly manager: AIProviderManager,
     private readonly healthMonitor: AIProviderHealthMonitor,
     private readonly memoryManager?: MemoryManager,
-  ) {}
+    private readonly knowledgeManager?: KnowledgeManager,
+  ) {
+    this.knowledgeRetriever = knowledgeManager
+      ? new KnowledgeRetriever(knowledgeManager)
+      : undefined;
+  }
 
   async execute(request: AIExecutionRequest): Promise<AIExecutionResult> {
     const providerHealth = await this.healthMonitor.checkAllProvidersHealth();
@@ -63,18 +76,37 @@ export class AIExecutionService {
     const builtMemoryContext =
       this.memoryContextBuilder.build(approvedMemories);
 
-    const memoryContext = builtMemoryContext
-      ? {
-          role: "system" as const,
-          content: builtMemoryContext.content,
-        }
-      : null;
+    const builtKnowledgeContext =
+      this.knowledgeRetriever && request.projectId && latestUserMessage
+        ? this.knowledgeContextBuilder.build(
+            (
+              await this.knowledgeRetriever.retrieve(
+                request.projectId,
+                latestUserMessage.content,
+              )
+            ).chunks,
+          )
+        : null;
+
+    const systemMessages: AIRequest["messages"] = [];
+
+    if (builtMemoryContext) {
+      systemMessages.push({
+        role: "system",
+        content: builtMemoryContext.content,
+      });
+    }
+
+    if (builtKnowledgeContext) {
+      systemMessages.push({
+        role: "system",
+        content: builtKnowledgeContext.content,
+      });
+    }
 
     const aiRequest: AIRequest = {
       modelId: routing.selectedModelId,
-      messages: memoryContext
-        ? [memoryContext, ...request.messages]
-        : request.messages,
+      messages: [...systemMessages, ...request.messages],
       temperature: request.temperature,
       maxTokens: request.maxTokens,
     };
