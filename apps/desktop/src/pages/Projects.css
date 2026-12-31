@@ -4,7 +4,7 @@
 .projects-page {
   max-width: 1200px;
   margin: 0 auto;
-  color: var(--text-primary);
+  color: var(--nexus-text-primary);
 }
 
 /* Header */
@@ -33,7 +33,7 @@
 
 .projects-header p {
   margin: 0;
-  color: var(--text-secondary);
+  color: var(--nexus-text-secondary);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -53,7 +53,7 @@
 .project-form-section {
   margin-bottom: 38px;
   padding: 28px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--nexus-border-default);
   border-radius: 18px;
   background:
     radial-gradient(
@@ -78,7 +78,7 @@
 .project-form-heading p,
 .projects-list-heading p {
   margin: 0;
-  color: var(--text-secondary);
+  color: var(--nexus-text-secondary);
   font-size: 12px;
 }
 
@@ -214,7 +214,7 @@
 
 .project-card > p {
   margin: 0 0 16px;
-  color: var(--text-secondary);
+  color: var(--nexus-text-secondary);
   font-size: 12px;
   line-height: 1.7;
   overflow-wrap: anywhere;
@@ -278,7 +278,7 @@
 
 .projects-empty-state p {
   margin: 0;
-  color: var(--text-secondary);
+  color: var(--nexus-text-secondary);
   font-size: 13px;
 }
 
@@ -332,8 +332,8 @@
 .project-details-content p {
   margin: 0;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-secondary);
+  border-bottom: 1px solid var(--nexus-border-default);
+  color: var(--nexus-text-secondary);
   font-size: 13px;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -347,7 +347,7 @@
 .project-details-content strong {
   display: inline-block;
   min-width: 125px;
-  color: var(--text-primary);
+  color: var(--nexus-text-primary);
   font-weight: 650;
 }
 
@@ -439,48 +439,15 @@
 
 .project-scan-results h3 {
   margin: 0 0 10px;
-  color: var(--text-primary);
+  color: var(--nexus-text-primary);
   font-size: 15px;
   font-weight: 650;
 }
 
 .project-scan-results > p {
   margin: 0 0 16px;
-  color: var(--text-secondary);
+  color: var(--nexus-text-secondary);
   font-size: 13px;
-}
-
-.project-scan-file-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-.project-scan-file {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 11px 13px;
-  background: #201b2b;
-  border: 1px solid #302a3b;
-  border-radius: 8px;
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-.project-scan-file span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--text-primary);
-}
-
-.project-scan-file span:last-child {
-  flex-shrink: 0;
-  color: #a783f5;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Project Scanner - File Type Statistics */
@@ -496,7 +463,7 @@
 
 .project-file-types h4 {
   margin: 0 0 12px;
-  color: var(--text-primary);
+  color: var(--nexus-text-primary);
   font-size: 13px;
   font-weight: 650;
 }
@@ -525,8 +492,662 @@
 }
 
 .project-file-type strong {
-  color: var(--text-primary);
+  color: var(--nexus-text-primary);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+
+/* Project Knowledge */
+
+.project-knowledge-panel {
+  width: 100%;
+}
+
+.project-knowledge-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.project-knowledge-summary::-webkit-details-marker {
+  display: none;
+}
+
+.project-knowledge-summary::after {
+  content: "+";
+  color: var(--nexus-accent-primary);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.project-knowledge-panel[open] .project-knowledge-summary::after {
+  content: "−";
+}
+
+.project-knowledge-summary h2 {
+  margin: 0 0 7px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.project-knowledge-summary p {
+  margin: 0;
+  color: var(--nexus-text-secondary);
+  font-size: 12px;
+}
+
+.project-knowledge-count {
+  padding: 7px 12px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 20px;
+  background: var(--nexus-accent-subtle);
+  color: var(--nexus-accent-primary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.project-knowledge-content {
+  margin-top: 26px;
+}
+
+.project-knowledge-progress {
+  margin-top: 18px;
+}
+
+.project-knowledge-progress progress {
+  width: 100%;
+  accent-color: var(--nexus-accent-primary);
+}
+
+.project-knowledge-documents {
+  margin-top: 28px;
+}
+
+.project-knowledge-documents .project-form-heading {
+  margin-bottom: 16px;
+}
+
+.project-knowledge-documents .project-form-heading h3 {
+  margin: 0 0 7px;
+  font-size: 15px;
+}
+
+.project-knowledge-document-list {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 10px;
+}
+
+.project-knowledge-document-list article {
+  padding: 16px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 12px;
+  background: var(--nexus-bg-surface);
+}
+
+.project-knowledge-document-list article h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.project-knowledge-document-list article p {
+  margin: 0 0 8px;
+  padding: 0;
+  border: none;
+  overflow-wrap: anywhere;
+}
+
+.project-knowledge-document-list article small {
+  color: var(--nexus-text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .project-knowledge-summary {
+    flex-wrap: wrap;
+  }
+
+  .project-knowledge-count {
+    white-space: normal;
+  }
+
+  .project-knowledge-document-list {
+    max-height: 240px;
+  }
+}
+
+
+/* Project Memories */
+
+.project-memories-panel {
+  width: 100%;
+}
+
+.project-memories-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.project-memories-summary::-webkit-details-marker {
+  display: none;
+}
+
+.project-memories-summary::after {
+  content: "+";
+  color: var(--nexus-accent-primary);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.project-memories-panel[open] .project-memories-summary::after {
+  content: "−";
+}
+
+.project-memories-summary h2 {
+  margin: 0 0 7px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.project-memories-summary p {
+  margin: 0;
+  color: var(--nexus-text-secondary);
+  font-size: 12px;
+}
+
+.project-memories-count {
+  padding: 7px 12px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 20px;
+  background: var(--nexus-accent-subtle);
+  color: var(--nexus-accent-primary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.project-memories-content {
+  margin-top: 26px;
+}
+
+.project-memories-list {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 10px;
+}
+
+.project-memories-list article {
+  padding: 16px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 12px;
+  background: var(--nexus-bg-surface);
+}
+
+.project-memories-list article h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.project-memories-list article p {
+  margin: 0 0 8px;
+  padding: 0;
+  border: none;
+  overflow-wrap: anywhere;
+}
+
+.project-memories-list article small {
+  color: var(--nexus-text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .project-memories-summary {
+    flex-wrap: wrap;
+  }
+
+  .project-memories-count {
+    white-space: normal;
+  }
+
+  .project-memories-list {
+    max-height: 240px;
+  }
+}
+
+
+/* Project Details Header */
+
+.project-details-header {
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.project-details-title {
+  min-width: 0;
+}
+
+.project-details-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.project-details-name-row h1 {
+  margin: 0;
+}
+
+.project-details-title > p {
+  margin-top: 12px;
+  max-width: 650px;
+  color: var(--nexus-text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.project-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 20px;
+  background: var(--nexus-bg-surface);
+  color: var(--nexus-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.project-status-active {
+  border-color: rgba(101, 214, 160, 0.3);
+  background: rgba(101, 214, 160, 0.1);
+  color: var(--nexus-success);
+}
+
+.project-status-paused {
+  border-color: rgba(232, 184, 109, 0.3);
+  background: rgba(232, 184, 109, 0.1);
+  color: var(--nexus-warning);
+}
+
+.project-status-completed {
+  border-color: rgba(117, 185, 245, 0.3);
+  background: rgba(117, 185, 245, 0.1);
+  color: var(--nexus-info);
+}
+
+.project-back-button {
+  flex-shrink: 0;
+  padding: 11px 16px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 10px;
+  background: var(--nexus-bg-surface);
+  color: var(--nexus-text-primary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.project-back-button:hover {
+  border-color: var(--nexus-border-strong);
+  background: var(--nexus-bg-elevated);
+}
+
+@media (max-width: 600px) {
+  .project-details-header {
+    flex-direction: column;
+  }
+
+  .project-back-button {
+    width: 100%;
+  }
+}
+
+
+/* Project Scanner Improvements */
+
+.project-scan-heading,
+.project-scan-files-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.project-scan-heading h3,
+.project-scan-files-heading h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.project-scan-heading p {
+  margin: 6px 0 0;
+  color: var(--nexus-text-secondary);
+  font-size: 12px;
+}
+
+.project-scan-success {
+  padding: 6px 11px;
+  border: 1px solid rgba(101, 214, 160, 0.3);
+  border-radius: 20px;
+  background: rgba(101, 214, 160, 0.1);
+  color: var(--nexus-success);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.project-scan-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+
+.project-scan-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 17px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 12px;
+  background: var(--nexus-bg-surface);
+}
+
+.project-scan-stat span {
+  color: var(--nexus-text-secondary);
+  font-size: 11px;
+}
+
+.project-scan-stat strong {
+  color: var(--nexus-text-primary);
+  font-size: 19px;
+}
+
+.project-scan-types {
+  margin-bottom: 24px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 12px;
+  background: var(--nexus-bg-surface);
+}
+
+.project-scan-types summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.project-scan-types summary::-webkit-details-marker {
+  display: none;
+}
+
+.project-scan-types summary span:last-child {
+  color: var(--nexus-text-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.project-scan-types[open] .project-file-types-list {
+  padding: 0 15px 15px;
+}
+
+.project-scan-files {
+  margin-top: 22px;
+}
+
+.project-scan-files-heading {
+  margin-bottom: 14px;
+}
+
+.project-scan-files-heading span {
+  color: var(--nexus-text-muted);
+  font-size: 11px;
+}
+
+.project-scan-file-list {
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.project-scan-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--nexus-border-default);
+}
+
+.project-scan-file:last-child {
+  border-bottom: none;
+}
+
+.project-scan-file span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-scan-file span:last-child {
+  flex-shrink: 0;
+  color: var(--nexus-text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .project-scan-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .project-scan-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .project-scan-file {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+
+/* Unified Project Files */
+
+.project-files-section {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.project-scanner-panel {
+  padding: 20px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 14px;
+  background: var(--nexus-bg-surface);
+}
+
+.project-scanner-panel > .project-form-heading {
+  margin-bottom: 20px;
+}
+
+.project-scanner-panel > .project-form-heading h3,
+.project-knowledge-content > .project-form-heading h3 {
+  margin: 0 0 7px;
+  color: var(--nexus-text-primary);
+  font-size: 15px;
+}
+
+.project-scanner-panel > .project-form-heading p,
+.project-knowledge-content > .project-form-heading p {
+  margin: 0;
+  color: var(--nexus-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.project-scanner-panel .project-scan-results {
+  margin-top: 22px;
+}
+
+.project-knowledge-content {
+  margin-top: 0;
+  padding: 20px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 14px;
+  background: var(--nexus-bg-surface);
+}
+
+.project-knowledge-content > .project-form-heading {
+  margin-bottom: 18px;
+}
+
+.project-knowledge-content .project-knowledge-progress {
+  margin-top: 18px;
+}
+
+.project-files-section > .project-scan-files {
+  margin-top: 0;
+  padding: 20px;
+  border: 1px solid var(--nexus-border-default);
+  border-radius: 14px;
+  background: var(--nexus-bg-surface);
+}
+
+.project-scan-files-heading {
+  align-items: flex-start;
+}
+
+.project-scan-files-heading h3 {
+  margin: 0;
+  color: var(--nexus-text-primary);
+  font-size: 15px;
+}
+
+.project-scan-files-heading p {
+  margin: 6px 0 0;
+  color: var(--nexus-text-secondary);
+  font-size: 12px;
+}
+
+.project-scan-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.project-scan-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--nexus-border-default);
+  background: transparent;
+  border-radius: 0;
+  color: var(--nexus-text-primary);
+  font-size: 12px;
+}
+
+.project-scan-file:last-child {
+  border-bottom: none;
+}
+
+.project-scan-file > div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+}
+
+.project-scan-file > div:first-child > span {
+  overflow-wrap: anywhere;
+  color: var(--nexus-text-primary);
+}
+
+.project-scan-file > div:first-child small {
+  color: var(--nexus-text-muted);
+  font-size: 10px;
+}
+
+.project-scan-file > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.project-scan-file > div:last-child > span:first-child {
+  color: var(--nexus-text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.project-file-status {
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.project-file-status.is-indexed {
+  border: 1px solid rgba(101, 214, 160, 0.25);
+  background: rgba(101, 214, 160, 0.09);
+  color: var(--nexus-success);
+}
+
+.project-file-status.is-not-indexed {
+  border: 1px solid rgba(232, 184, 109, 0.25);
+  background: rgba(232, 184, 109, 0.09);
+  color: var(--nexus-warning);
+}
+
+.project-file-status.is-outdated {
+  border: 1px solid rgba(232, 184, 109, 0.35);
+  background: rgba(232, 184, 109, 0.13);
+  color: var(--nexus-warning);
+}
+
+.project-file-status.is-unavailable {
+  border: 1px solid rgba(180, 170, 195, 0.25);
+  background: rgba(180, 170, 195, 0.08);
+  color: var(--nexus-text-muted);
+}
+
+@media (max-width: 600px) {
+  .project-scanner-panel,
+  .project-knowledge-content,
+  .project-files-section > .project-scan-files {
+    padding: 15px;
+  }
+
+  .project-scan-file {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .project-scan-file > div:last-child {
+    width: 100%;
+    justify-content: space-between;
+  }
 }

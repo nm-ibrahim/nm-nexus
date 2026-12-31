@@ -14,6 +14,13 @@ import type { ScanResult } from "../services/tauriProjectScanner";
 
 const projectScanner = new TauriProjectScanner();
 
+type FileKnowledgeStatus =
+  "indexed" | "outdated" | "not-indexed" | "unavailable";
+
+function normalizeFilePath(path: string): string {
+  return path.replace(/\\/g, "/").toLowerCase();
+}
+
 function ProjectDetails() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
@@ -28,6 +35,10 @@ function ProjectDetails() {
   const [knowledgeDocuments, setKnowledgeDocuments] = useState<
     Awaited<ReturnType<typeof knowledgeManager.getDocumentsByProject>>
   >([]);
+  const [fileStatuses, setFileStatuses] = useState<
+    Record<string, FileKnowledgeStatus>
+  >({});
+  const [checkingFreshness, setCheckingFreshness] = useState(false);
   const [knowledgeLoading, setKnowledgeLoading] = useState(true);
   const [indexing, setIndexing] = useState(false);
   const [indexingProgress, setIndexingProgress] = useState({
@@ -160,6 +171,50 @@ function ProjectDetails() {
     };
   }, [projectId]);
 
+  async function checkKnowledgeFreshness(
+    result: ScanResult,
+    documents: Awaited<
+      ReturnType<typeof knowledgeManager.getDocumentsByProject>
+    >,
+    projectRoot: string,
+  ) {
+    setCheckingFreshness(true);
+
+    const statuses: Record<string, FileKnowledgeStatus> = {};
+
+    try {
+      for (const file of result.files) {
+        const normalizedPath = normalizeFilePath(file.path);
+
+        const document = documents.find(
+          (item) => normalizeFilePath(item.filePath) === normalizedPath,
+        );
+
+        if (!document) {
+          statuses[normalizedPath] = "not-indexed";
+          continue;
+        }
+
+        try {
+          const content = await projectScanner.readFile(projectRoot, file.path);
+
+          const currentHash = await knowledgeIndexer.getContentHash(content);
+
+          statuses[normalizedPath] =
+            currentHash === document.contentHash ? "indexed" : "outdated";
+        } catch (err) {
+          console.error(`Could not check freshness for ${file.path}:`, err);
+
+          statuses[normalizedPath] = "unavailable";
+        }
+      }
+
+      setFileStatuses(statuses);
+    } finally {
+      setCheckingFreshness(false);
+    }
+  }
+
   function handleStartEditing() {
     if (!project) return;
 
@@ -208,20 +263,36 @@ function ProjectDetails() {
   }
 
   async function handleScanProject() {
+    if (scanLoading || indexing) return;
+
     if (!project?.rootDirectory) {
+      setScanResult(null);
+      setFileStatuses({});
       setScanError("This project does not have a root directory.");
       return;
     }
 
     setScanLoading(true);
     setScanError(null);
+    setScanResult(null);
+    setFileStatuses({});
+    setIndexingMessage(null);
 
     try {
       const result = await projectScanner.scanProject(project.rootDirectory);
+
       setScanResult(result);
-    } catch (error) {
+
+      const documents = await knowledgeManager.getDocumentsByProject(
+        project.id,
+      );
+
+      setKnowledgeDocuments(documents);
+
+      await checkKnowledgeFreshness(result, documents, project.rootDirectory);
+    } catch (err) {
       setScanError(
-        error instanceof Error ? error.message : "Failed to scan project.",
+        err instanceof Error ? err.message : "Failed to scan project.",
       );
     } finally {
       setScanLoading(false);
@@ -229,6 +300,8 @@ function ProjectDetails() {
   }
 
   async function handleIndexProject() {
+    if (scanLoading || indexing) return;
+
     if (!project || !scanResult || !project.rootDirectory?.trim()) {
       setKnowledgeError(
         "A project root directory and scan results are required before indexing.",
@@ -281,6 +354,8 @@ function ProjectDetails() {
 
       setKnowledgeDocuments(documents);
 
+      await checkKnowledgeFreshness(scanResult, documents, rootDirectory);
+
       setIndexingMessage(
         `Indexing finished. ${completed - failed} successful, ${failed} failed.`,
       );
@@ -311,20 +386,29 @@ function ProjectDetails() {
 
   return (
     <main className="projects-page">
-      <header className="projects-header">
-        <div>
+      <header className="projects-header project-details-header">
+        <div className="project-details-title">
           <span className="projects-eyebrow">WORKSPACE / PROJECT DETAILS</span>
 
-          <h1>{project.name}</h1>
+          <div className="project-details-name-row">
+            <h1>{project.name}</h1>
+
+            <span
+              className={`project-status-badge project-status-${project.status}`}
+            >
+              {project.status}
+            </span>
+          </div>
 
           <p>{project.description || "No project description provided."}</p>
         </div>
 
         <button
-          className="project-create-button"
+          type="button"
+          className="project-back-button"
           onClick={() => navigate("/projects")}
         >
-          Back to projects
+          ← Back to projects
         </button>
       </header>
 
@@ -456,172 +540,285 @@ function ProjectDetails() {
         )}
       </section>
 
-      <section className="project-form-section">
+      <section className="project-form-section project-files-section">
         <div className="project-form-heading">
-          <h2>Project Scanner</h2>
-          <p>Discover files and understand the structure of this project.</p>
+          <h2>Project Files</h2>
+          <p>
+            Discover project files, analyze their structure, and prepare them
+            for AI knowledge retrieval.
+          </p>
         </div>
 
-        <div className="project-scanner-controls">
-          <button
-            type="button"
-            className="project-create-button"
-            onClick={handleScanProject}
-            disabled={!project?.rootDirectory?.trim() || scanLoading}
-          >
-            {scanLoading ? "Scanning..." : "Scan Project"}
-          </button>
+        {/* Project Scanner */}
+        <div className="project-scanner-panel">
+          <div className="project-form-heading">
+            <h3>Project Scanner</h3>
+            <p>Discover eligible files and understand the project structure.</p>
+          </div>
 
-          {!project?.rootDirectory?.trim() && (
+          <div className="project-scanner-controls">
+            <button
+              type="button"
+              className="project-create-button"
+              onClick={handleScanProject}
+              disabled={
+                !project?.rootDirectory?.trim() || scanLoading || indexing
+              }
+            >
+              {scanLoading ? "Scanning..." : "Scan Project"}
+            </button>
+
+            {!project?.rootDirectory?.trim() && (
+              <p className="projects-error" role="alert">
+                No root directory is configured. Edit this project and add its
+                directory first.
+              </p>
+            )}
+          </div>
+
+          {scanError && (
             <p className="projects-error" role="alert">
-              No root directory is configured. Edit this project and add its
-              directory first.
+              {scanError}
             </p>
+          )}
+
+          {scanResult && (
+            <div className="project-scan-results">
+              <div className="project-scan-heading">
+                <div>
+                  <h3>Scan Results</h3>
+                  <p>Overview of discovered project files.</p>
+                </div>
+                <span className="project-scan-success">Scan complete</span>
+              </div>
+
+              <div className="project-scan-summary">
+                <article className="project-scan-stat">
+                  <span>Discovered Files</span>
+                  <strong>{scanResult.total_files.toLocaleString()}</strong>
+                </article>
+
+                <article className="project-scan-stat">
+                  <span>Total Size</span>
+                  <strong>
+                    {(scanResult.total_size / (1024 * 1024)).toFixed(2)} MB
+                  </strong>
+                </article>
+
+                <article className="project-scan-stat">
+                  <span>File Types</span>
+                  <strong>{Object.keys(scanResult.file_types).length}</strong>
+                </article>
+              </div>
+
+              <details className="project-scan-types" open>
+                <summary>
+                  <span>File Types</span>
+                  <span>{Object.keys(scanResult.file_types).length} types</span>
+                </summary>
+
+                <div className="project-file-types-list">
+                  {Object.entries(scanResult.file_types)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([extension, count]) => (
+                      <div className="project-file-type" key={extension}>
+                        <span>{extension}</span>
+                        <strong>{count} files</strong>
+                      </div>
+                    ))}
+                </div>
+              </details>
+            </div>
           )}
         </div>
 
-        {scanError && (
-          <p className="projects-error" role="alert">
-            {scanError}
-          </p>
-        )}
-
-        {scanResult && (
-          <div className="project-scan-results">
-            <h3>Scan Results</h3>
-            <p>Total files discovered: {scanResult.total_files}</p>
+        {/* Project Knowledge */}
+        <div className="project-knowledge-content">
+          <div className="project-form-heading">
+            <h3>Project Knowledge</h3>
             <p>
-              Total size: {(scanResult.total_size / (1024 * 1024)).toFixed(2)}{" "}
-              MB
+              Index discovered files and store their contents for future AI
+              retrieval.
             </p>
+          </div>
 
-            <div className="project-file-types">
-              <h4>File Types</h4>
+          <div className="project-scanner-controls">
+            <button
+              type="button"
+              className="project-create-button"
+              onClick={handleIndexProject}
+              disabled={
+                !scanResult ||
+                scanResult.files.length === 0 ||
+                scanLoading ||
+                indexing ||
+                knowledgeLoading
+              }
+            >
+              {indexing ? "Indexing..." : "Index Project Files"}
+            </button>
 
-              <div className="project-file-types-list">
-                {Object.entries(scanResult.file_types)
-                  .sort((a, b) => b[1] - a[1])
-                  .map(([extension, count]) => (
-                    <div className="project-file-type" key={extension}>
-                      <span>{extension}</span>
-                      <strong>{count} files</strong>
-                    </div>
-                  ))}
+            {!scanResult && (
+              <p>Scan the project first to discover eligible files.</p>
+            )}
+          </div>
+
+          {indexing && (
+            <div className="project-knowledge-progress">
+              <p>
+                Indexing progress: {indexingProgress.completed} /{" "}
+                {indexingProgress.total} files
+              </p>
+
+              <progress
+                value={indexingProgress.completed}
+                max={indexingProgress.total || 1}
+              />
+            </div>
+          )}
+
+          {knowledgeError && (
+            <p className="projects-error" role="alert">
+              {knowledgeError}
+            </p>
+          )}
+
+          {indexingMessage && <p role="status">{indexingMessage}</p>}
+        </div>
+
+        {/* One shared file list */}
+        {scanResult && (
+          <div className="project-scan-files">
+            <div className="project-scan-files-heading">
+              <div>
+                <h3>Project Files</h3>
+                <p>
+                  {
+                    scanResult.files.filter(
+                      (file) =>
+                        fileStatuses[normalizeFilePath(file.path)] ===
+                        "indexed",
+                    ).length
+                  }{" "}
+                  current ·{" "}
+                  {
+                    scanResult.files.filter(
+                      (file) =>
+                        fileStatuses[normalizeFilePath(file.path)] ===
+                        "outdated",
+                    ).length
+                  }{" "}
+                  outdated ·{" "}
+                  {
+                    scanResult.files.filter(
+                      (file) =>
+                        fileStatuses[normalizeFilePath(file.path)] ===
+                        "not-indexed",
+                    ).length
+                  }{" "}
+                  not indexed
+                </p>
               </div>
+
+              <span>{scanResult.files.length} files</span>
             </div>
 
-            {scanResult.files.length === 0 ? (
+            {checkingFreshness && (
+              <p role="status">Checking file freshness...</p>
+            )}
+
+            {knowledgeLoading ? (
+              <p>Loading knowledge documents...</p>
+            ) : scanResult.files.length === 0 ? (
               <p>No eligible files were discovered in this project.</p>
             ) : (
               <div className="project-scan-file-list">
-                {scanResult.files.map((file) => (
-                  <div className="project-scan-file" key={file.path}>
-                    <span>{file.path}</span>
-                    <span>{(file.size / 1024).toFixed(1)} KB</span>
-                  </div>
-                ))}
+                {scanResult.files.map((file) => {
+                  const normalizedPath = normalizeFilePath(file.path);
+
+                  const indexedDocument = knowledgeDocuments.find(
+                    (document) =>
+                      normalizeFilePath(document.filePath) === normalizedPath,
+                  );
+
+                  const fileStatus =
+                    fileStatuses[normalizedPath] ?? "not-indexed";
+
+                  const statusLabels: Record<FileKnowledgeStatus, string> = {
+                    indexed: "Indexed",
+                    outdated: "Outdated",
+                    "not-indexed": "Not indexed",
+                    unavailable: "Unable to check",
+                  };
+
+                  return (
+                    <div className="project-scan-file" key={file.path}>
+                      <div>
+                        <span>{file.path}</span>
+
+                        {indexedDocument && (
+                          <small>
+                            Last indexed:{" "}
+                            {new Date(
+                              indexedDocument.indexedAt,
+                            ).toLocaleString()}
+                          </small>
+                        )}
+                      </div>
+
+                      <div>
+                        <span>{(file.size / 1024).toFixed(1)} KB</span>
+
+                        <span
+                          className={`project-file-status is-${fileStatus}`}
+                        >
+                          {statusLabels[fileStatus]}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
         )}
       </section>
 
-      <section className="project-form-section">
-        <div className="project-form-heading">
-          <h2>Project Knowledge</h2>
-          <p>
-            Index project files and store their contents for future AI
-            retrieval.
-          </p>
-        </div>
+      <section className="project-form-section project-memories-section">
+        <details className="project-memories-panel" open>
+          <summary className="project-memories-summary">
+            <div>
+              <h2>Project Memories</h2>
+              <p>Memories associated with {project.name}.</p>
+            </div>
 
-        <div className="project-scanner-controls">
-          <button
-            type="button"
-            className="project-create-button"
-            onClick={handleIndexProject}
-            disabled={!scanResult || scanResult.files.length === 0 || indexing}
-          >
-            {indexing ? "Indexing..." : "Index Project Files"}
-          </button>
+            <span className="project-memories-count">
+              {memories.length} memories
+            </span>
+          </summary>
 
-          {!scanResult && (
-            <p>Scan the project first to discover eligible files.</p>
-          )}
-        </div>
-
-        {indexing && (
-          <div>
-            <p>
-              Indexing progress: {indexingProgress.completed} /{" "}
-              {indexingProgress.total} files
-            </p>
-
-            <progress
-              value={indexingProgress.completed}
-              max={indexingProgress.total || 1}
-            />
+          <div className="project-memories-content">
+            {memoriesLoading ? (
+              <p>Loading project memories...</p>
+            ) : memoriesError ? (
+              <p className="projects-error">{memoriesError}</p>
+            ) : memories.length === 0 ? (
+              <p>No memories are linked to this project yet.</p>
+            ) : (
+              <div className="project-details-content project-memories-list">
+                {memories.map((memory) => (
+                  <article key={memory.id}>
+                    <h3>{memory.category}</h3>
+                    <p>{memory.content}</p>
+                    <small>
+                      {memory.source} · {memory.status}
+                    </small>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-
-        {knowledgeError && (
-          <p className="projects-error" role="alert">
-            {knowledgeError}
-          </p>
-        )}
-
-        {indexingMessage && <p role="status">{indexingMessage}</p>}
-
-        <div className="project-form-heading">
-          <h3>Indexed Documents</h3>
-          <p>{knowledgeDocuments.length} documents stored for this project.</p>
-        </div>
-
-        {knowledgeLoading ? (
-          <p>Loading Knowledge documents...</p>
-        ) : knowledgeDocuments.length === 0 ? (
-          <p>No project documents have been indexed yet.</p>
-        ) : (
-          <div className="project-details-content">
-            {knowledgeDocuments.map((document) => (
-              <article key={document.id}>
-                <h3>{document.fileName}</h3>
-                <p>{document.filePath}</p>
-                <small>
-                  {document.fileType} · Indexed{" "}
-                  {new Date(document.indexedAt).toLocaleString()}
-                </small>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="project-form-section">
-        <div className="project-form-heading">
-          <h2>Project Memories</h2>
-          <p>Memories associated with {project.name}.</p>
-        </div>
-
-        {memoriesLoading ? (
-          <p>Loading project memories...</p>
-        ) : memoriesError ? (
-          <p className="projects-error">{memoriesError}</p>
-        ) : memories.length === 0 ? (
-          <p>No memories are linked to this project yet.</p>
-        ) : (
-          <div className="project-details-content">
-            {memories.map((memory) => (
-              <article key={memory.id}>
-                <h3>{memory.category}</h3>
-                <p>{memory.content}</p>
-                <small>
-                  {memory.source} · {memory.status}
-                </small>
-              </article>
-            ))}
-          </div>
-        )}
+        </details>
       </section>
     </main>
   );

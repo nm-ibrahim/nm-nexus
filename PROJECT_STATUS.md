@@ -140,16 +140,17 @@ AI Provider Manager:
 
 ## 5. Latest Verified Results
 
-**Latest complete verification — December 30, 2026**
+**Latest complete verification — December 31, 2026**
 
-- Complete automated test suite: 22 test files passed.
-- Total automated tests: 261 passed.
-- Desktop TypeScript build: passed.
-- Rust backend tests: passed.
-- Tauri desktop application: successfully launched and tested.
+- Complete automated test suite: 24 test files passed.
+- Total automated tests: 275 passed.
+- Core TypeScript build: passed.
+- Desktop TypeScript and Vite production build: passed.
+- Git whitespace check: passed.
 - Project Knowledge indexing: 143 documents successfully indexed.
-- Failed files: 0.
-- Persistent storage: verified after closing and reopening Project Details.
+- Indexing failures: 0.
+- Persistent knowledge storage: verified after closing and reopening Project Details.
+- Project Knowledge freshness detection: successfully tested in the live desktop application.
 
 **Project Knowledge integration:**
 - Persistent knowledge document storage using SQLite.
@@ -159,15 +160,28 @@ AI Provider Manager:
 - Binary and unsupported files excluded from indexing.
 - Text file reading and content indexing.
 - Knowledge indexing progress and result reporting.
-- Content hashing and duplicate detection.
+- SHA-256 content hashing and duplicate detection.
+- Automatic replacement of outdated knowledge during re-indexing.
+- File freshness detection through content hash comparison.
+- Detection of indexed, outdated, and not-indexed files.
+- Handling files whose freshness cannot be checked.
+- Project Files interface displaying knowledge status and indexing timestamps.
+
+**Freshness detection verification:**
+- Unchanged indexed files remain marked Indexed.
+- Modified indexed files become Outdated after scanning.
+- Files without stored knowledge documents are marked Not indexed.
+- Files that cannot be read are marked Unable to check.
 
 **Verification commands:**
 
 `npm test`
 
+`npm run build:core`
+
 `npm run build --workspace=@nm-nexus/desktop`
 
-`cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml`
+`git diff --check`
 
 Result: All commands completed successfully.
 
@@ -183,53 +197,45 @@ Result: All commands completed successfully.
 - Device information.
 - Automatic system information refresh every five seconds.
 
-**Verification commands:**
-
-`npm run build:core`
-
-`npm test`
-
-`npm run build --workspace=@nm-nexus/desktop`
-
-Result: All commands completed successfully.
+**Previous Rust backend verification — December 30, 2026:**
+- 28 Rust tests passed.
+- Tauri desktop application successfully launched and tested.
 
 ## 6. Development Progress
 
 ### Latest Completed Milestone
 
-**Persistent Project Knowledge — SQLite Integration and File Indexing**
+**Project Knowledge Freshness Detection**
 
-Completed and verified on December 30, 2026.
+Completed and verified on December 31, 2026.
 
 Implemented:
-- Knowledge management interfaces and core services.
-- Knowledge document and chunk data structures.
-- Knowledge indexing with content hashing.
-- Text chunk creation with overlapping segments.
-- SQLite persistence for knowledge documents and chunks.
-- Tauri commands for knowledge database operations.
-- Project-specific knowledge storage.
-- Safe project directory scanning with depth and file-count limits.
-- Binary and unsupported file filtering.
-- Text file reading and content indexing.
-- Project Details indexing interface and progress reporting.
-- Persistent knowledge records verified after reopening Project Details.
+- Exposed SHA-256 content hashing through the KnowledgeIndexer.
+- Reused the hashing implementation for file content comparisons.
+- Added per-file knowledge status tracking.
+- Compared current project file contents against stored knowledge hashes.
+- Detected files modified since their last indexing.
+- Distinguished current knowledge from outdated knowledge.
+- Identified files without existing knowledge documents.
+- Added an unavailable status for files whose freshness cannot be checked.
+- Integrated freshness checks into project scanning.
+- Refreshed knowledge statuses after indexing.
+- Updated the Project Files interface with status counts and indexing timestamps.
+- Added dedicated status styling consistent with the NM Nexus design system.
 
 **Latest verification:**
-- 22 test files passed.
-- 261 automated tests passed.
-- Desktop TypeScript build passed.
-- Rust backend tests passed.
-- Live Tauri application testing successful.
-- 143 documents indexed successfully.
-- 0 indexing failures.
-- Persistence verified after reopening Project Details.
+- 24 test files passed.
+- 275 automated tests passed.
+- Core TypeScript build passed.
+- Desktop TypeScript and Vite production build passed.
+- Git whitespace check passed.
+- Live desktop testing confirmed that modified indexed files are detected as Outdated.
 
 ### Current Project Status
 
 The core service architecture, AI provider foundation, project and memory functionality, desktop application, native system monitoring, and persistent Project Knowledge foundation are implemented and progressing.
 
-Project Knowledge now supports scanning project directories, reading supported text files, indexing their contents, and storing documents and chunks persistently in SQLite.
+Project Knowledge supports safe project directory scanning, supported text file indexing, persistent SQLite storage, content hashing, duplicate detection, and freshness detection. NM Nexus can identify indexed files whose contents have changed, files that have not been indexed, and files whose freshness cannot be checked.
 
 The following remain planned or subject to further implementation and verification:
 - Project Knowledge retrieval and AI context integration.

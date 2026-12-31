@@ -18,6 +18,17 @@ const CHUNK_OVERLAP = 150;
 export class KnowledgeIndexer {
   constructor(private readonly manager: KnowledgeManager) {}
 
+  async getContentHash(content: string): Promise<string> {
+    const hashBuffer = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(content),
+    );
+
+    return Array.from(new Uint8Array(hashBuffer))
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
   async indexFile(input: IndexFileInput): Promise<IndexFileResult> {
     const { projectId, filePath, content } = input;
 
@@ -34,14 +45,7 @@ export class KnowledgeIndexer {
       ? (fileName.split(".").pop()?.toLowerCase() ?? "unknown")
       : "unknown";
 
-    const hashBuffer = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(content),
-    );
-
-    const contentHash = Array.from(new Uint8Array(hashBuffer))
-      .map((byte) => byte.toString(16).padStart(2, "0"))
-      .join("");
+    const contentHash = await this.getContentHash(content);
 
     const existingDocuments =
       await this.manager.getDocumentsByProject(projectId);
