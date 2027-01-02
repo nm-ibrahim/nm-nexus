@@ -1,5 +1,6 @@
 mod database;
 mod project_scanner;
+mod credential_store;
 use database::memory_database::MemoryDatabase;
 use std::path::PathBuf;
 use tauri::Manager;
@@ -261,6 +262,48 @@ fn get_battery_info() -> Result<Vec<BatteryInfo>, String> {
 }
 
 #[tauri::command]
+fn save_setting(
+    key: String,
+    value: String,
+    database: State<'_, MemoryDatabase>
+) -> Result<(), String> {
+    database.save_setting(&key, &value)
+}
+
+#[tauri::command]
+fn get_setting(key: String, database: State<'_, MemoryDatabase>) -> Result<Option<String>, String> {
+    database.get_setting(&key)
+}
+
+#[tauri::command]
+fn save_model_configuration(
+    configuration: crate::database::model_configuration_database::ModelConfigurationRecord,
+    database: State<'_, MemoryDatabase>,
+) -> Result<(), String> {
+    database.save_model_configuration(&configuration)
+}
+
+#[tauri::command]
+fn get_model_configurations(
+    provider_id: Option<String>,
+    database: State<'_, MemoryDatabase>,
+) -> Result<
+    Vec<crate::database::model_configuration_database::ModelConfigurationRecord>,
+    String,
+> {
+    database.get_model_configurations(provider_id.as_deref())
+}
+
+#[tauri::command]
+fn delete_model_configuration(
+    provider_id: String,
+    model_id: String,
+    database: State<'_, MemoryDatabase>,
+) -> Result<bool, String> {
+    database.delete_model_configuration(&provider_id, &model_id)
+}
+
+#[tauri::command]
 fn save_memory(memory: MemoryRecord, database: State<'_, MemoryDatabase>) -> Result<(), String> {
     database.save(&memory)
 }
@@ -423,6 +466,8 @@ pub fn run() {
                 get_battery_info,
                 get_network_info,
                 get_network_status,
+                save_setting,
+                get_setting,
                 save_memory,
                 get_memory,
                 get_all_memories,
@@ -437,12 +482,16 @@ pub fn run() {
                 get_knowledge_document,
                 get_knowledge_documents_by_project,
                 delete_knowledge_document,
-                delete_knowledge_document,
                 delete_knowledge_by_project,
                 save_knowledge_chunks,
-                save_knowledge_chunks,
                 get_knowledge_chunks_by_document,
-                get_knowledge_chunks_by_project
+                get_knowledge_chunks_by_project,
+                save_model_configuration,
+                get_model_configurations,
+                delete_model_configuration,
+                credential_store::save_credential,
+                credential_store::get_credential,
+                credential_store::delete_credential
             ]
         )
         .run(tauri::generate_context!())

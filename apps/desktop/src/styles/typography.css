@@ -1,0 +1,100 @@
+
+/* ========================================
+   NM NEXUS — TYPOGRAPHY SYSTEM
+   ======================================== */
+
+/* Base typography */
+
+body {
+  font-family: var(--nexus-font-ui);
+  color: var(--nexus-text-primary);
+  font-size: var(--nexus-text-base);
+  line-height: 1.6;
+}
+
+/* Headings */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--nexus-text-primary);
+  font-family: var(--nexus-font-ui);
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 0;
+}
+
+h1 {
+  font-size: var(--nexus-text-2xl);
+  letter-spacing: -1px;
+}
+
+h2 {
+  font-size: var(--nexus-text-xl);
+  letter-spacing: -0.6px;
+}
+
+h3 {
+  font-size: var(--nexus-text-lg);
+}
+
+h4 {
+  font-size: var(--nexus-text-md);
+}
+
+h5 {
+  font-size: var(--nexus-text-base);
+}
+
+h6 {
+  font-size: var(--nexus-text-sm);
+}
+
+/* Paragraphs */
+
+p {
+  color: var(--nexus-text-secondary);
+  font-size: var(--nexus-text-base);
+  line-height: 1.7;
+}
+
+/* Labels */
+
+label {
+  color: var(--nexus-text-secondary);
+  font-size: var(--nexus-text-sm);
+  font-weight: 500;
+}
+
+/* Supporting text */
+
+small {
+  color: var(--nexus-text-muted);
+  font-size: var(--nexus-text-xs);
+}
+
+/* Code and technical content */
+
+code,
+pre,
+kbd {
+  font-family: var(--nexus-font-code);
+  font-size: var(--nexus-text-sm);
+}
+
+pre {
+  line-height: 1.6;
+}
+
+/* Interactive elements */
+
+button,
+input,
+textarea,
+select {
+  font-family: var(--nexus-font-ui);
+  font-size: inherit;
+}

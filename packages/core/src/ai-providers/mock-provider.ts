@@ -5,6 +5,7 @@ import type {
   AIProviderConfig,
   AIRequest,
   AIResponse,
+  DiscoveredAIModel,
   ProviderHealth,
 } from "./types.js";
 
@@ -21,6 +22,7 @@ export class MockAIProvider implements AIProviderAdapter {
         name: "NM Mock Model",
         providerId: "mock-provider",
         capabilities: ["text", "code", "reasoning", "creative", "research"],
+        capabilitySource: "provider",
         isAvailable: true,
       },
     ],
@@ -57,7 +59,23 @@ export class MockAIProvider implements AIProviderAdapter {
     };
   }
 
+  async discoverModels(): Promise<DiscoveredAIModel[]> {
+    if (this.provider.status !== "connected") {
+      throw new Error("Provider is not connected.");
+    }
+
+    return this.provider.models.map((model) => ({
+      id: model.id,
+      name: model.name,
+      providerId: model.providerId,
+    }));
+  }
+
   async generateResponse(request: AIRequest): Promise<AIResponse> {
+    if (request.signal?.aborted) {
+      throw new DOMException("Request cancelled.", "AbortError");
+    }
+
     if (this.provider.status !== "connected") {
       throw new Error("Provider is not connected.");
     }
@@ -101,6 +119,10 @@ export class MockAIProvider implements AIProviderAdapter {
       content = previousDetails
         ? `Based on our conversation, you previously told me: ${previousDetails}`
         : "I don't have any previous details about you in this conversation.";
+    }
+
+    if (request.signal?.aborted) {
+      throw new DOMException("Request cancelled.", "AbortError");
     }
 
     return {

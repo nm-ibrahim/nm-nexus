@@ -21,6 +21,7 @@ function createMockAdapter(
           name: `Test Model ${id}`,
           providerId: id,
           capabilities: ["text", "reasoning"],
+          capabilitySource: "catalogue",
           isAvailable: true,
           costPer1kTokens: 0.01,
         },
@@ -57,6 +58,7 @@ function createCodingAdapter(): AIProviderAdapter {
           name: "Coding Model",
           providerId: "coding-provider",
           capabilities: ["text", "reasoning", "code"],
+          capabilitySource: "catalogue",
           isAvailable: true,
           costPer1kTokens: 0.02,
         },
@@ -162,6 +164,55 @@ describe("AIProviderRouter", () => {
     );
   });
 
+  it("does not automatically select models with unknown capabilities", () => {
+    const adapter = createMockAdapter("unknown-capability-provider");
+
+    adapter.provider.models = [
+      {
+        id: "unknown-capability-model",
+        name: "Unknown Capability Model",
+        providerId: "unknown-capability-provider",
+        capabilities: [],
+        capabilitySource: "unknown",
+        isAvailable: true,
+      },
+    ];
+
+    registry.register(adapter);
+
+    expect(() => {
+      router.routeAutomatically({
+        taskType: "general",
+        requiredCapabilities: [],
+        preferredProviderId: "unknown-capability-provider",
+        providerHealth: createHealthyRecords(["unknown-capability-provider"]),
+      });
+    }).toThrow(
+      'Preferred provider "unknown-capability-provider" has no available models matching the required capabilities.',
+    );
+  });
+
+  it("allows direct selection of a model with unknown capabilities", () => {
+    const adapter = createMockAdapter("unknown-capability-provider");
+
+    adapter.provider.models = [
+      {
+        id: "unknown-capability-model",
+        name: "Unknown Capability Model",
+        providerId: "unknown-capability-provider",
+        capabilities: [],
+        capabilitySource: "unknown",
+        isAvailable: true,
+      },
+    ];
+
+    registry.register(adapter);
+
+    const result = router.routeToModel("unknown-capability-model");
+
+    expect(result.selectedModelId).toBe("unknown-capability-model");
+  });
+
   it("throws an error when no model supports the required capabilities", () => {
     expect(() => {
       router.routeAutomatically({
@@ -183,19 +234,6 @@ describe("AIProviderRouter", () => {
     expect(result.adapter.provider.id).toBe("provider-two");
   });
 
-  it("selects the preferred model when it meets the requirements", () => {
-    const result = router.routeAutomatically({
-      taskType: "general",
-      requiredCapabilities: ["text"],
-      preferredModelId: "provider-two-model",
-      providerHealth: createHealthyRecords(["provider-one", "provider-two"]),
-    });
-
-    expect(result.selectedModelId).toBe("provider-two-model");
-    expect(result.adapter.provider.id).toBe("provider-two");
-    expect(result.reason).toBe("User's preferred model was selected.");
-  });
-
   it("selects a model within the maximum allowed cost", () => {
     const result = router.routeAutomatically({
       taskType: "general",
@@ -215,7 +253,9 @@ describe("AIProviderRouter", () => {
         preferredProviderId: "provider-three",
         providerHealth: createHealthyRecords(["provider-one", "provider-two"]),
       });
-    }).toThrow("No available models match the required capabilities.");
+    }).toThrow(
+      'Preferred provider "provider-three" has no available models matching the required capabilities.',
+    );
   });
 
   it("requires coding capabilities for coding tasks", () => {
@@ -270,38 +310,15 @@ describe("AIProviderRouter", () => {
     expect(result.reason).toContain("performance score: 100");
   });
 
-  it("prioritizes the user's preferred model over performance ranking", () => {
-    const result = router.routeAutomatically({
-      taskType: "general",
-      requiredCapabilities: ["text"],
-      preferredModelId: "provider-one-model",
-      providerHealth: [
-        {
-          providerId: "provider-one",
-          status: "connected",
-          latencyMs: 450,
-          lastChecked: Date.now(),
-        },
-        {
-          providerId: "provider-two",
-          status: "connected",
-          latencyMs: 120,
-          lastChecked: Date.now(),
-        },
-      ],
-    });
-
-    expect(result.selectedModelId).toBe("provider-one-model");
-    expect(result.reason).toBe("User's preferred model was selected.");
-  });
-
   it("rejects automatic routing when no health information exists", () => {
     expect(() => {
       router.routeAutomatically({
         taskType: "general",
         requiredCapabilities: ["text"],
       });
-    }).toThrow("No available models match the required capabilities.");
+    }).toThrow(
+      "No suitable models have fresh, connected provider health information.",
+    );
   });
 
   it("does not prefer a provider reported as unavailable", () => {

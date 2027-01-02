@@ -38,6 +38,8 @@ export type { OpenAICompatibleProviderOptions } from "./ai-providers/openai-comp
 export type {
   AIProvider,
   AIModel,
+  ModelCapabilitySource,
+  DiscoveredAIModel,
   AIRequest,
   AIResponse,
   AIMessage,
@@ -63,6 +65,7 @@ export type {
 export { AIProviderHealthMonitor } from "./ai-providers/provider-health.js";
 export type { CredentialResolver } from "./ai-providers/credential-resolver.js";
 export { InMemoryCredentialResolver } from "./ai-providers/in-memory-credential-resolver.js";
+export * from "./ai-providers/model-capability-resolver.js";
 
 // Memory Management System
 export * from "./memory/memory-types.js";

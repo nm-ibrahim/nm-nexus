@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AIProviderManager } from "@nm-nexus/core";
 
-const { mockSearchRelevantMemories } = vi.hoisted(() => ({
+const {
+  mockSearchRelevantMemories,
+  mockGetModelConfigurations,
+  mockGetAutoConnect,
+  mockGetPreferredProvider,
+} = vi.hoisted(() => ({
   mockSearchRelevantMemories: vi.fn(async () => [
     {
       id: "memory-1",
@@ -14,11 +19,42 @@ const { mockSearchRelevantMemories } = vi.hoisted(() => ({
       updatedAt: "2026-12-23T00:00:00.000Z",
     },
   ]),
+
+  mockGetModelConfigurations: vi.fn<
+    () => Promise<
+      {
+        providerId: string;
+        modelId: string;
+        capabilities: string[];
+        costPer1kTokens: number | null;
+        overrideEnabled: boolean;
+      }[]
+    >
+  >(async () => []),
+
+  mockGetAutoConnect: vi.fn(async () => false),
+
+  mockGetPreferredProvider: vi.fn(async () => undefined as string | undefined),
 }));
 
 vi.mock("../memoryService", () => ({
   memoryManager: {
     searchRelevantMemories: mockSearchRelevantMemories,
+  },
+}));
+
+vi.mock("../modelConfigurationService", () => ({
+  modelConfigurationService: {
+    getAll: mockGetModelConfigurations,
+    save: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock("../settingsService", () => ({
+  settingsService: {
+    getAutoConnectPreferredAIProvider: mockGetAutoConnect,
+    getPreferredAIProvider: mockGetPreferredProvider,
   },
 }));
 
@@ -30,6 +66,22 @@ describe("AIProviderService memory integration", () => {
     await aiProviderService.connectMockProvider();
   });
 
+  it("retries preferred provider initialization after a failure", async () => {
+    mockGetAutoConnect
+      .mockRejectedValueOnce(new Error("Settings unavailable"))
+      .mockResolvedValue(false);
+
+    await expect(
+      aiProviderService.initializePreferredProvider(),
+    ).rejects.toThrow("Settings unavailable");
+
+    await expect(
+      aiProviderService.initializePreferredProvider(),
+    ).resolves.toBeUndefined();
+
+    expect(mockGetAutoConnect).toHaveBeenCalledTimes(2);
+  });
+
   it("passes relevant approved memories into the AI request", async () => {
     const generateSpy = vi.spyOn(
       AIProviderManager.prototype,
@@ -37,7 +89,6 @@ describe("AIProviderService memory integration", () => {
     );
 
     await aiProviderService.generateResponse("mock-provider", {
-      modelId: "mock-model",
       messages: [
         {
           role: "user",
@@ -65,5 +116,72 @@ describe("AIProviderService memory integration", () => {
     );
 
     generateSpy.mockRestore();
+  });
+
+  it("discovers available models through the provider service", async () => {
+    const models =
+      await aiProviderService.discoverProviderModels("mock-provider");
+
+    expect(models).toEqual([
+      {
+        id: "mock-model",
+        name: "NM Mock Model",
+        providerId: "mock-provider",
+        capabilities: ["text", "code", "reasoning", "creative", "research"],
+        capabilitySource: "provider",
+        isAvailable: true,
+        costPer1kTokens: undefined,
+      },
+    ]);
+
+    expect(aiProviderService.getDiscoveredModels("mock-provider")).toEqual(
+      models,
+    );
+  });
+
+  it("restores trusted capabilities after disabling a manual override", async () => {
+    mockGetModelConfigurations.mockResolvedValue([
+      {
+        providerId: "mock-provider",
+        modelId: "mock-model",
+        capabilities: ["text"],
+        costPer1kTokens: null,
+        overrideEnabled: true,
+      },
+    ]);
+
+    const overriddenModels =
+      await aiProviderService.discoverProviderModels("mock-provider");
+
+    expect(overriddenModels[0]?.capabilities).toEqual(["text"]);
+    expect(overriddenModels[0]?.capabilitySource).toBe("manual");
+
+    mockGetModelConfigurations.mockResolvedValue([
+      {
+        providerId: "mock-provider",
+        modelId: "mock-model",
+        capabilities: ["text"],
+        costPer1kTokens: null,
+        overrideEnabled: false,
+      },
+    ]);
+
+    const restoredModels =
+      await aiProviderService.discoverProviderModels("mock-provider");
+
+    expect(restoredModels[0]?.capabilities).toEqual([
+      "text",
+      "code",
+      "reasoning",
+      "creative",
+      "research",
+    ]);
+    expect(restoredModels[0]?.capabilitySource).toBe("provider");
+  });
+
+  it("rejects discovery for an unregistered provider", async () => {
+    await expect(
+      aiProviderService.discoverProviderModels("unknown-provider"),
+    ).rejects.toThrow('Provider "unknown-provider" is not registered.');
   });
 });

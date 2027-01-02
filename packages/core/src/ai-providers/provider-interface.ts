@@ -3,6 +3,7 @@ import type {
   AIProviderConfig,
   AIRequest,
   AIResponse,
+  DiscoveredAIModel,
   ProviderHealth,
 } from "./types.js";
 
@@ -18,4 +19,6 @@ export interface AIProviderAdapter {
   generateResponse(request: AIRequest): Promise<AIResponse>;
 
   checkHealth(): Promise<ProviderHealth>;
+
+  discoverModels?(): Promise<DiscoveredAIModel[]>;
 }

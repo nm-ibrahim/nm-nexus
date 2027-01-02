@@ -119,6 +119,59 @@ impl MemoryDatabase {
 
         crate::database::knowledge_database::get_chunks_by_project(&connection, project_id)
     }
+
+    pub fn save_setting(&self, key: &str, value: &str) -> Result<(), String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::settings_database::save_setting(&connection, key, value)
+    }
+
+    pub fn get_setting(&self, key: &str) -> Result<Option<String>, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::settings_database::get_setting(&connection, key)
+    }
+
+    pub fn save_model_configuration(
+        &self,
+        configuration: &crate::database::model_configuration_database::ModelConfigurationRecord
+    ) -> Result<(), String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::model_configuration_database::save_model_configuration(
+            &connection,
+            configuration
+        )
+    }
+
+    pub fn get_model_configurations(
+        &self,
+        provider_id: Option<&str>
+    ) -> Result<
+        Vec<crate::database::model_configuration_database::ModelConfigurationRecord>,
+        String
+    > {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::model_configuration_database::get_model_configurations(
+            &connection,
+            provider_id
+        )
+    }
+
+    pub fn delete_model_configuration(
+        &self,
+        provider_id: &str,
+        model_id: &str
+    ) -> Result<bool, String> {
+        let connection = self.connection.lock().map_err(|error| error.to_string())?;
+
+        crate::database::model_configuration_database::delete_model_configuration(
+            &connection,
+            provider_id,
+            model_id
+        )
+    }
 }
 
 impl MemoryDatabase {
@@ -162,6 +215,12 @@ impl MemoryDatabase {
         crate::database::project_database::initialize_project_table(&connection)?;
 
         crate::database::knowledge_database::initialize_knowledge_tables(&connection)?;
+
+        crate::database::settings_database::initialize_settings_table(&connection)?;
+
+        crate::database::model_configuration_database::initialize_model_configuration_table(
+            &connection
+        )?;
 
         Ok(Self {
             connection: Mutex::new(connection),

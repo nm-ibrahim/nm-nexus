@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 
 import { OpenAICompatibleProvider } from "../src/ai-providers/openai-compatible-provider.js";
 
@@ -19,6 +19,7 @@ const mockProvider: AIProvider = {
       name: "Test Model",
       providerId: "test-provider",
       capabilities: ["text", "coding"],
+      capabilitySource: "catalogue",
       isAvailable: true,
     },
   ],
@@ -44,6 +45,16 @@ function createProvider(
     ...options,
   });
 }
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+    }),
+  );
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -74,8 +85,16 @@ describe("OpenAICompatibleProvider", () => {
     ).rejects.toThrow("Provider configuration ID does not match.");
   });
 
-  it("connects after initialization", async () => {
+  it("connects after initialization and successful health verification", async () => {
     const provider = createProvider();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+      }),
+    );
 
     await provider.initialize({
       providerId: "test-provider",
@@ -88,6 +107,14 @@ describe("OpenAICompatibleProvider", () => {
 
   it("disconnects successfully", async () => {
     const provider = createProvider();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+      }),
+    );
 
     await provider.initialize({
       providerId: "test-provider",
@@ -119,6 +146,8 @@ describe("OpenAICompatibleProvider", () => {
     await expect(provider.connect()).rejects.toThrow(
       "Provider credential is missing.",
     );
+
+    expect(provider.provider.status).toBe("authentication-required");
   });
 
   it("reports healthy status when the API responds successfully", async () => {
@@ -168,16 +197,25 @@ describe("OpenAICompatibleProvider", () => {
   it("prevents AI generation after a failed health check", async () => {
     const provider = createProvider();
 
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 503,
+        }),
+    );
+
     await provider.initialize({
       providerId: "test-provider",
     });
 
     await provider.connect();
-
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: false,
-      status: 503,
-    } as Response);
 
     const health = await provider.checkHealth();
 
@@ -296,6 +334,51 @@ describe("OpenAICompatibleProvider", () => {
       inputTokens: 12,
       outputTokens: 18,
     });
+  });
+
+  it("cancels an active request without marking the provider unavailable", async () => {
+    const provider = createProvider();
+
+    await provider.initialize({
+      providerId: "test-provider",
+    });
+
+    await provider.connect();
+
+    const mockFetch = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            "abort",
+            () => {
+              reject(new DOMException("Aborted", "AbortError"));
+            },
+            { once: true },
+          );
+        }),
+    );
+
+    vi.stubGlobal("fetch", mockFetch);
+
+    const controller = new AbortController();
+
+    const responsePromise = provider.generateResponse({
+      modelId: "test-model",
+      messages: [{ role: "user", content: "Hello" }],
+      signal: controller.signal,
+    });
+
+    await vi.waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledOnce();
+    });
+
+    controller.abort();
+
+    await expect(responsePromise).rejects.toMatchObject({
+      name: "AbortError",
+    });
+
+    expect(provider.provider.status).toBe("connected");
   });
 
   it("rejects response generation when disconnected", async () => {
@@ -748,5 +831,106 @@ describe("OpenAICompatibleProvider", () => {
     expect(provider.provider.status).toBe("unavailable");
 
     getCredentialSpy.mockRestore();
+  });
+
+  it("discovers models returned by the provider API", async () => {
+    const provider = createProvider();
+
+    await provider.initialize({
+      providerId: "test-provider",
+    });
+
+    await provider.connect();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [{ id: "model-alpha" }, { id: "model-beta" }],
+        }),
+      }),
+    );
+
+    const models = await provider.discoverModels();
+
+    expect(models).toEqual([
+      {
+        id: "model-alpha",
+        name: "model-alpha",
+        providerId: "test-provider",
+      },
+      {
+        id: "model-beta",
+        name: "model-beta",
+        providerId: "test-provider",
+      },
+    ]);
+  });
+
+  it("removes duplicate models during discovery", async () => {
+    const provider = createProvider();
+
+    await provider.initialize({
+      providerId: "test-provider",
+    });
+
+    await provider.connect();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [
+            { id: "model-alpha" },
+            { id: "model-alpha" },
+            { id: "model-beta" },
+          ],
+        }),
+      }),
+    );
+
+    const models = await provider.discoverModels();
+
+    expect(models.map((model) => model.id)).toEqual([
+      "model-alpha",
+      "model-beta",
+    ]);
+  });
+
+  it("rejects invalid model catalogue responses", async () => {
+    const provider = createProvider();
+
+    await provider.initialize({
+      providerId: "test-provider",
+    });
+
+    await provider.connect();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          models: [{ id: "model-alpha" }],
+        }),
+      }),
+    );
+
+    await expect(provider.discoverModels()).rejects.toThrow(
+      "Provider returned an invalid model catalogue.",
+    );
+  });
+
+  it("rejects model discovery when the provider is disconnected", async () => {
+    const provider = createProvider();
+
+    await expect(provider.discoverModels()).rejects.toThrow(
+      "Provider is not connected.",
+    );
   });
 });

@@ -1,0 +1,94 @@
+
+/* ========================================
+   NM NEXUS — MOTION SYSTEM
+   ======================================== */
+
+/* Standard transitions */
+
+.nexus-transition {
+  transition:
+    color var(--nexus-transition-normal),
+    background var(--nexus-transition-normal),
+    border-color var(--nexus-transition-normal),
+    box-shadow var(--nexus-transition-normal);
+}
+
+/* Entrance animations */
+
+@keyframes nexus-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nexus-animate-in {
+  animation: nexus-fade-in 250ms ease-out both;
+}
+
+@keyframes nexus-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.nexus-slide-in {
+  animation: nexus-slide-in 220ms ease-out both;
+}
+
+/* Loading spinner */
+
+@keyframes nexus-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nexus-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--nexus-border-default);
+  border-top-color: var(--nexus-accent-primary);
+  border-radius: 50%;
+  animation: nexus-spin 700ms linear infinite;
+}
+
+/* Activity indicator */
+
+@keyframes nexus-pulse {
+  0%, 100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.nexus-pulse {
+  animation: nexus-pulse 1.8s ease-in-out infinite;
+}
+
+/* Respect accessibility preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

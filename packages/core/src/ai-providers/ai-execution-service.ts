@@ -2,7 +2,11 @@ import { AIProviderManager } from "./provider-manager.js";
 import { AIProviderRouter } from "./provider-router.js";
 import { AIProviderHealthMonitor } from "./provider-health.js";
 import type { AIRequest, AIResponse } from "./types.js";
-import type { AITaskType, ProviderRoutingCriteria } from "./provider-router.js";
+import type {
+  AITaskType,
+  ProviderRoutingCriteria,
+  ProviderRoutingDetails,
+} from "./provider-router.js";
 
 import type { MemoryManager } from "../memory/memory-manager.js";
 import { MemoryContextBuilder } from "../memory/memory-context-builder.js";
@@ -17,10 +21,10 @@ export interface AIExecutionRequest {
   messages: AIRequest["messages"];
   requiredCapabilities?: string[];
   preferredProviderId?: string;
-  preferredModelId?: string;
   maxCost?: number;
   temperature?: number;
   maxTokens?: number;
+  signal?: AbortSignal;
 }
 
 export interface AIExecutionResult {
@@ -28,6 +32,7 @@ export interface AIExecutionResult {
   selectedProviderId: string;
   selectedModelId: string;
   routingReason: string;
+  routingDetails: ProviderRoutingDetails;
 }
 
 export class AIExecutionService {
@@ -54,7 +59,6 @@ export class AIExecutionService {
       taskType: request.taskType,
       requiredCapabilities: request.requiredCapabilities ?? [],
       preferredProviderId: request.preferredProviderId,
-      preferredModelId: request.preferredModelId,
       maxCost: request.maxCost,
       providerHealth,
     };
@@ -109,6 +113,7 @@ export class AIExecutionService {
       messages: [...systemMessages, ...request.messages],
       temperature: request.temperature,
       maxTokens: request.maxTokens,
+      signal: request.signal,
     };
 
     const response = await this.manager.generateResponse(
@@ -121,6 +126,7 @@ export class AIExecutionService {
       selectedProviderId: routing.adapter.provider.id,
       selectedModelId: routing.selectedModelId,
       routingReason: routing.reason,
+      routingDetails: routing.details,
     };
   }
 }

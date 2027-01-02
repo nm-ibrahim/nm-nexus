@@ -1,30 +1,33 @@
-
 import { AIProviderRegistry } from "./provider-registry.js";
 import type { AIProviderAdapter } from "./provider-interface.js";
 import type { AIModel, ProviderHealth } from "./types.js";
 
 export type AITaskType =
-  | "general"
-  | "coding"
-  | "reasoning"
-  | "creative"
-  | "research";
+  "general" | "coding" | "reasoning" | "creative" | "research";
 
 export interface ProviderRoutingCriteria {
   taskType: AITaskType;
   requiredCapabilities: string[];
   preferredProviderId?: string;
-  preferredModelId?: string;
   maxCost?: number;
   providerHealth?: ProviderHealth[];
+}
+
+export interface ProviderRoutingDetails {
+  selectionMode: "automatic" | "manual";
+  taskType?: AITaskType;
+  requiredCapabilities: string[];
+  modelCapabilities: string[];
+  capabilitySource: AIModel["capabilitySource"];
+  providerHealthScore?: number;
 }
 
 export interface ProviderRoutingResult {
   adapter: AIProviderAdapter;
   selectedModelId: string;
   reason: string;
+  details: ProviderRoutingDetails;
 }
-
 const TASK_CAPABILITIES: Record<AITaskType, string[]> = {
   general: ["text"],
   coding: ["text", "code"],
@@ -98,6 +101,12 @@ export class AIProviderRouter {
       adapter,
       selectedModelId: model.id,
       reason: "Model selected manually by the user.",
+      details: {
+        selectionMode: "manual",
+        requiredCapabilities: [],
+        modelCapabilities: [...model.capabilities],
+        capabilitySource: model.capabilitySource,
+      },
     };
   }
 
@@ -178,12 +187,26 @@ export class AIProviderRouter {
       ...new Set([...taskCapabilities, ...criteria.requiredCapabilities]),
     ];
 
-    let suitableModels = this.getModelsByCapabilities(requiredCapabilities);
+    const availableModels = this.getAvailableModels();
+
+    let suitableModels = availableModels.filter((model) =>
+      requiredCapabilities.every((capability) =>
+        model.capabilities.includes(capability),
+      ),
+    );
 
     if (criteria.preferredProviderId) {
       suitableModels = suitableModels.filter(
         (model) => model.providerId === criteria.preferredProviderId,
       );
+
+      if (suitableModels.length === 0) {
+        throw new Error(
+          `Preferred provider "${criteria.preferredProviderId}" has no available models matching the required capabilities.`,
+        );
+      }
+    } else if (suitableModels.length === 0) {
+      throw new Error("No available models match the required capabilities.");
     }
 
     if (criteria.maxCost !== undefined) {
@@ -192,43 +215,38 @@ export class AIProviderRouter {
           model.costPer1kTokens !== undefined &&
           model.costPer1kTokens <= criteria.maxCost!,
       );
+
+      if (suitableModels.length === 0) {
+        throw new Error(
+          "No suitable models are within the maximum allowed cost.",
+        );
+      }
     }
 
-    if (suitableModels.length === 0) {
-      throw new Error("No available models match the required capabilities.");
-    }
+    const rankings = this.rankModels(suitableModels, criteria.providerHealth);
 
-    // Rank models using provider health information.
-    const rankings = this.rankModels(
-      suitableModels,
-      criteria.providerHealth,
-    );
-
-    // Only providers with fresh, connected health records can be selected.
-    const healthyRankings = rankings.filter(
-      (ranking) => ranking.score > 0,
-    );
+    const healthyRankings = rankings.filter((ranking) => ranking.score > 0);
 
     if (healthyRankings.length === 0) {
-      throw new Error("No available models match the required capabilities.");
+      throw new Error(
+        "No suitable models have fresh, connected provider health information.",
+      );
     }
 
-    // A preferred model must also belong to a healthy provider.
-    const preferredModel = criteria.preferredModelId
-      ? healthyRankings.find(
-          (ranking) => ranking.model.id === criteria.preferredModelId,
-        )
-      : undefined;
-
-    const selectedRanking = preferredModel ?? healthyRankings[0];
-
+    const selectedRanking = healthyRankings[0];
     const selectedModel = selectedRanking.model;
 
     return {
       ...this.routeToModel(selectedModel.id),
-      reason: preferredModel
-        ? "User's preferred model was selected."
-        : `Highest-ranked model selected based on provider performance score: ${selectedRanking.score}.`,
+      reason: `Highest-ranked model selected based on provider performance score: ${selectedRanking.score}.`,
+      details: {
+        selectionMode: "automatic",
+        taskType: criteria.taskType,
+        requiredCapabilities,
+        modelCapabilities: [...selectedModel.capabilities],
+        capabilitySource: selectedModel.capabilitySource,
+        providerHealthScore: selectedRanking.score,
+      },
     };
   }
 }

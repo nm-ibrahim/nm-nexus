@@ -3,6 +3,7 @@ import type {
   AIProviderConfig,
   AIRequest,
   AIResponse,
+  DiscoveredAIModel,
   ProviderHealth,
 } from "./types.js";
 
@@ -42,16 +43,33 @@ export class OpenAICompatibleProvider implements AIProviderAdapter {
 
   private async withTimeout<T>(
     operation: (signal: AbortSignal) => Promise<T>,
+    externalSignal?: AbortSignal,
   ): Promise<T> {
+    if (externalSignal?.aborted) {
+      throw new DOMException("Request cancelled.", "AbortError");
+    }
+
     const controller = new AbortController();
 
     const timeoutId = setTimeout(() => {
       controller.abort();
     }, this.requestTimeoutMs);
 
+    const abortFromExternalSignal = () => {
+      controller.abort();
+    };
+
+    externalSignal?.addEventListener("abort", abortFromExternalSignal, {
+      once: true,
+    });
+
     try {
       return await operation(controller.signal);
     } catch (error) {
+      if (externalSignal?.aborted) {
+        throw new DOMException("Request cancelled.", "AbortError");
+      }
+
       if (controller.signal.aborted) {
         throw new Error("AI provider request timed out.");
       }
@@ -59,6 +77,8 @@ export class OpenAICompatibleProvider implements AIProviderAdapter {
       throw error;
     } finally {
       clearTimeout(timeoutId);
+
+      externalSignal?.removeEventListener("abort", abortFromExternalSignal);
     }
   }
 
@@ -77,22 +97,19 @@ export class OpenAICompatibleProvider implements AIProviderAdapter {
 
     this.initialized = true;
   }
-
+  
   async connect(): Promise<void> {
     if (!this.initialized) {
       throw new Error("Provider must be initialized before connecting.");
     }
 
-    const credential = await this.credentialResolver.getCredential(
-      this.credentialRef,
-    );
+    const health = await this.checkHealth();
 
-    if (!credential) {
-      throw new Error("Provider credential is missing.");
+    if (health.status !== "connected") {
+      throw new Error(
+        health.lastError ?? `Provider connection failed: ${health.status}.`,
+      );
     }
-
-    this.connected = true;
-    this.provider.status = "connected";
   }
 
   async disconnect(): Promise<void> {
@@ -170,6 +187,67 @@ export class OpenAICompatibleProvider implements AIProviderAdapter {
             : "Unable to reach the provider.",
       };
     }
+  }
+
+  async discoverModels(): Promise<DiscoveredAIModel[]> {
+    if (!this.connected) {
+      throw new Error("Provider is not connected.");
+    }
+
+    const credential = await this.credentialResolver.getCredential(
+      this.credentialRef,
+    );
+
+    if (!credential) {
+      throw new Error("Provider credential is missing.");
+    }
+
+    const response = await this.withTimeout((signal) =>
+      fetch(`${this.baseUrl}/models`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${credential}`,
+        },
+        signal,
+      }),
+    );
+
+    if (!response.ok) {
+      throw new Error(`Model discovery failed with HTTP ${response.status}.`);
+    }
+
+    const payload: unknown = await response.json();
+
+    if (
+      typeof payload !== "object" ||
+      payload === null ||
+      !("data" in payload) ||
+      !Array.isArray(payload.data)
+    ) {
+      throw new Error("Provider returned an invalid model catalogue.");
+    }
+
+    const discoveredModels = new Map<string, DiscoveredAIModel>();
+
+    for (const item of payload.data) {
+      if (
+        typeof item !== "object" ||
+        item === null ||
+        !("id" in item) ||
+        typeof item.id !== "string" ||
+        !item.id.trim()
+      ) {
+        continue;
+      }
+
+      discoveredModels.set(item.id, {
+        id: item.id,
+        name: item.id,
+        providerId: this.provider.id,
+      });
+    }
+
+    return [...discoveredModels.values()];
   }
 
   async generateResponse(request: AIRequest): Promise<AIResponse> {
@@ -259,8 +337,13 @@ export class OpenAICompatibleProvider implements AIProviderAdapter {
         } catch {
           throw new Error("Provider returned an invalid JSON response.");
         }
-      });
+      }, request.signal);
     } catch (error) {
+      // User-initiated cancellation should not affect provider health.
+      if (error instanceof Error && error.name === "AbortError") {
+        throw error;
+      }
+
       if (
         error instanceof Error &&
         (error.message === "AI provider authentication failed." ||

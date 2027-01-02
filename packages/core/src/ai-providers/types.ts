@@ -9,6 +9,12 @@ export type ProviderStatus =
 
 export type ProviderSelectionMode = "manual" | "automatic";
 
+export type ModelCapabilitySource =
+  | "provider"
+  | "catalogue"
+  | "manual"
+  | "unknown";
+
 export interface AIModel {
   id: string;
   name: string;
@@ -16,6 +22,13 @@ export interface AIModel {
   capabilities: string[];
   isAvailable: boolean;
   costPer1kTokens?: number;
+  capabilitySource: ModelCapabilitySource;
+}
+
+export interface DiscoveredAIModel {
+  id: string;
+  name: string;
+  providerId: string;
 }
 
 export interface AIProvider {
@@ -48,6 +61,7 @@ export interface AIRequest {
   messages: AIMessage[];
   temperature?: number;
   maxTokens?: number;
+  signal?: AbortSignal;
 }
 
 export interface AIResponse {

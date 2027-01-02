@@ -1,0 +1,308 @@
+/* ========================================
+   NM NEXUS — DASHBOARD
+   ======================================== */
+
+.dashboard {
+  width: 100%;
+  max-width: var(--nexus-content-max-width);
+  margin: 0 auto;
+}
+
+/* Dashboard header */
+
+.dashboard .dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nexus-space-6);
+  margin-bottom: var(--nexus-space-8);
+}
+
+.dashboard .welcome-label {
+  margin-bottom: var(--nexus-space-3);
+  color: var(--nexus-accent-primary);
+  font-size: var(--nexus-text-xs);
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.dashboard .dashboard-header h1 {
+  margin: 8px 0;
+  font-size: var(--nexus-text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+
+.dashboard .dashboard-header p:last-child {
+  margin-top: 8px;
+  color: var(--nexus-text-secondary);
+  font-size: var(--nexus-text-sm);
+  line-height: 1.6;
+}
+
+.dashboard .user-avatar {
+  display: grid;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: var(--nexus-radius-full);
+  background: var(--nexus-bg-elevated);
+  border: 1px solid var(--nexus-border-strong);
+  color: var(--nexus-text-primary);
+  font-size: var(--nexus-text-base);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* Welcome card */
+
+.dashboard .welcome-card {
+  position: relative;
+  overflow: hidden;
+  padding: var(--nexus-space-8);
+  border: 1px solid var(--nexus-border-strong);
+  border-radius: var(--nexus-radius-lg);
+  background:
+    radial-gradient(
+      circle at 85% 25%,
+      rgba(167, 139, 250, 0.14),
+      transparent 40%
+    ),
+    var(--nexus-bg-surface);
+  box-shadow: var(--nexus-shadow-card);
+}
+
+.dashboard .card-label {
+  display: inline-block;
+  margin-bottom: var(--nexus-space-3);
+  color: var(--nexus-accent-primary);
+  font-size: var(--nexus-text-xs);
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.dashboard .welcome-card h2 {
+  max-width: 600px;
+  margin: 8px 0 14px;
+  font-size: var(--nexus-text-xl);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+}
+
+.dashboard .welcome-card p {
+  max-width: 500px;
+  margin: 0 0 var(--nexus-space-6);
+  color: var(--nexus-text-secondary);
+  font-size: var(--nexus-text-sm);
+  line-height: 1.7;
+}
+
+.dashboard .welcome-card button {
+  min-height: 42px;
+  margin-top: 4px;
+  padding: 11px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--nexus-radius-sm);
+  background: var(--nexus-accent-action);
+  color: var(--nexus-text-inverse);
+  font-size: var(--nexus-text-sm);
+  font-weight: 600;
+  transition:
+    background var(--nexus-transition-normal),
+    box-shadow var(--nexus-transition-normal);
+}
+
+.dashboard .welcome-card button:hover {
+  background: var(--nexus-accent-primary);
+  box-shadow: var(--nexus-shadow-purple);
+  transform: none;
+}
+
+/* Quick access */
+
+.dashboard .quick-access {
+  margin-top: var(--nexus-space-8);
+}
+
+.dashboard .quick-access h2,
+.dashboard .section-heading h2,
+.dashboard .recent-activity .section-header h2 {
+  color: var(--nexus-text-primary);
+  font-size: var(--nexus-text-lg);
+  font-weight: 600;
+}
+
+.dashboard .quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nexus-space-4);
+}
+
+.dashboard .quick-card {
+  width: 100%;
+  padding: var(--nexus-space-5);
+  border: 1px solid var(--nexus-border-default);
+  border-radius: var(--nexus-radius-md);
+  background: var(--nexus-bg-surface);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--nexus-transition-normal),
+    border-color var(--nexus-transition-normal);
+}
+
+.dashboard .quick-card:hover {
+  border-color: var(--nexus-border-strong);
+  background: var(--nexus-bg-elevated);
+  transform: none;
+  box-shadow: var(--nexus-shadow-card);
+}
+
+.dashboard .quick-card:focus-visible {
+  outline: 2px solid var(--nexus-accent-primary);
+  outline-offset: 4px;
+}
+
+.dashboard .quick-card span {
+  display: inline-block;
+  margin-bottom: var(--nexus-space-3);
+  color: var(--nexus-accent-primary);
+  font-size: var(--nexus-text-xs);
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.dashboard .quick-card h3 {
+  margin: 0 0 9px;
+  font-size: var(--nexus-text-base);
+  font-weight: 600;
+}
+
+.dashboard .quick-card p {
+  margin: 0;
+  color: var(--nexus-text-secondary);
+  font-size: var(--nexus-text-sm);
+  line-height: 1.7;
+}
+
+/* System overview */
+
+.dashboard .system-overview {
+  margin-top: var(--nexus-space-8);
+}
+
+.dashboard .system-grid {
+  gap: var(--nexus-space-3);
+}
+
+.dashboard .system-card {
+  padding: var(--nexus-space-5);
+  border-color: var(--nexus-border-default);
+  border-radius: var(--nexus-radius-md);
+  background: var(--nexus-bg-surface);
+}
+
+.dashboard .system-indicator {
+  background: var(--nexus-accent-primary);
+  box-shadow: none;
+}
+
+/* Recent activity */
+
+.dashboard .recent-activity {
+  margin-top: var(--nexus-space-8);
+  padding: var(--nexus-space-6);
+  border-color: var(--nexus-border-default);
+  border-radius: var(--nexus-radius-md);
+  background: var(--nexus-bg-surface);
+}
+
+.dashboard .activity-item {
+  border-color: var(--nexus-border-subtle);
+  border-radius: var(--nexus-radius-sm);
+  background: var(--nexus-bg-elevated);
+}
+
+.dashboard .activity-item:hover {
+  border-color: var(--nexus-border-strong);
+}
+
+/* Responsive dashboard */
+
+@media (max-width: 1000px) {
+  .dashboard .dashboard-header {
+    gap: var(--nexus-space-4);
+    margin-bottom: 30px;
+  }
+
+  .dashboard .dashboard-header h1 {
+    font-size: var(--nexus-text-xl);
+  }
+
+  .dashboard .welcome-card {
+    padding: 30px;
+  }
+
+  .dashboard .quick-grid {
+    gap: var(--nexus-space-3);
+  }
+
+  .dashboard .quick-card {
+    padding: var(--nexus-space-5);
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard .welcome-card {
+    padding: var(--nexus-space-6);
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard .dashboard-header {
+    align-items: flex-start;
+  }
+
+  .dashboard .dashboard-header h1 {
+    font-size: var(--nexus-text-xl);
+  }
+
+  .dashboard .dashboard-header p:last-child {
+    font-size: var(--nexus-text-xs);
+  }
+
+  .dashboard .user-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .dashboard .welcome-card {
+    padding: var(--nexus-space-5);
+  }
+
+  .dashboard .welcome-card h2 {
+    font-size: var(--nexus-text-lg);
+  }
+
+  .dashboard .quick-access {
+    margin-top: var(--nexus-space-8);
+  }
+
+  .dashboard .quick-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard .quick-card {
+    padding: var(--nexus-space-5);
+  }
+
+  .dashboard .recent-activity {
+    padding: var(--nexus-space-4);
+  }
+}
