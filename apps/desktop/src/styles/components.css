@@ -152,6 +152,19 @@
   background: var(--nexus-border-subtle);
 }
 
+/* Alerts */
+
+.nexus-alert-error {
+  padding: var(--nexus-space-3) var(--nexus-space-4);
+  background: color-mix(in srgb, var(--nexus-error) 10%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--nexus-error) 30%, transparent);
+  border-radius: var(--nexus-radius-sm);
+  color: var(--nexus-error);
+  font-size: var(--nexus-text-sm);
+  line-height: 1.5;
+}
+
 /* Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
